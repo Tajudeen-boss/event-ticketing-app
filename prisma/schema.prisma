@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User/Attendee model for event registrations
+model Attendee {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  firstName       String
+  lastName        String
+  phoneNumber     String
+  eventId         String
+  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  // Payment receipt
+  receiptUrl      String?
+  receiptFileName String?
+  
+  // Verification status
+  isVerified      Boolean   @default(false)
+  verifiedAt      DateTime?
+  verificationNotes String?
+  
+  // Ticket status
+  ticketGenerated Boolean   @default(false)
+  ticketSentAt    DateTime?
+  ticketCode      String?   @unique
+  qrCode          String?   // QR code data URL
+  
+  // Check-in status
+  checkedIn       Boolean   @default(false)
+  checkedInAt     DateTime?
+  checkedInBy     String?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([eventId])
+  @@index([email])
+}
+
+// Event model
+model Event {
+  id              String    @id @default(cuid())
+  name            String
+  description     String?
+  date            DateTime
+  location        String
+  maxAttendees    Int
+  ticketPrice     Float
+  
+  attendees       Attendee[]
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([date])
+}
+
+// Admin session for check-in
+model AdminSession {
+  id              String    @id @default(cuid())
+  sessionToken    String    @unique
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+}
+
+// Audit log for tracking admin actions
+model AuditLog {
+  id              String    @id @default(cuid())
+  action          String    // "VERIFY", "TICKET_GENERATED", "CHECK_IN", "REJECT"
+  attendeeId      String
+  attendeeEmail   String
+  eventId         String
+  details         String?
+  createdAt       DateTime  @default(now())
+  
+  @@index([attendeeId])
+  @@index([eventId])
+}

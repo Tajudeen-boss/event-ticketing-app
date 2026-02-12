@@ -1,0 +1,155 @@
+import { Resend } from 'resend'
+
+const resend = new Resend(process.env.RESEND_API_KEY)
+
+export interface SendTicketEmailParams {
+  attendeeEmail: string
+  attendeeName: string
+  eventName: string
+  eventDate: Date
+  ticketCode: string
+  qrCode: string
+}
+
+export async function sendTicketEmail({
+  attendeeEmail,
+  attendeeName,
+  eventName,
+  eventDate,
+  ticketCode,
+  qrCode,
+}: SendTicketEmailParams) {
+  try {
+    const formattedDate = new Date(eventDate).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+          <h1 style="margin: 0; font-size: 28px;">Your Ticket is Ready!</h1>
+          <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">Thank you for registering</p>
+        </div>
+        
+        <div style="padding: 30px; background: #f9fafb; border: 1px solid #e5e7eb;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Hi ${attendeeName},</p>
+          
+          <p style="font-size: 14px; color: #666; margin-bottom: 30px;">
+            Your payment has been verified and your ticket is now ready. Please find your QR code below.
+          </p>
+          
+          <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 30px;">
+            <img src="${qrCode}" alt="QR Code" style="width: 250px; height: 250px; border-radius: 8px;" />
+          </div>
+          
+          <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 2px solid #667eea;">
+            <p style="margin: 0 0 10px 0; font-size: 12px; color: #666; text-transform: uppercase;">Ticket Code</p>
+            <p style="margin: 0; font-size: 24px; font-weight: bold; font-family: monospace; color: #667eea;">${ticketCode}</p>
+          </div>
+          
+          <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+            <h3 style="margin: 0 0 15px 0; font-size: 14px; color: #333;">Event Details</h3>
+            <p style="margin: 8px 0; font-size: 14px; color: #666;">
+              <strong>Event:</strong> ${eventName}
+            </p>
+            <p style="margin: 8px 0; font-size: 14px; color: #666;">
+              <strong>Date & Time:</strong> ${formattedDate}
+            </p>
+          </div>
+          
+          <div style="background: #eff6ff; padding: 20px; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 30px;">
+            <p style="margin: 0; font-size: 14px; color: #1e40af;">
+              <strong>Important:</strong> Please bring this QR code on the day of the event for check-in. You can show it on your phone or print it out.
+            </p>
+          </div>
+          
+          <p style="font-size: 14px; color: #666; margin-top: 30px;">
+            If you have any questions, please don't hesitate to contact us.
+          </p>
+          
+          <p style="font-size: 14px; color: #666; margin: 15px 0 0 0;">
+            Best regards,<br>
+            <strong>Event Team</strong>
+          </p>
+        </div>
+        
+        <div style="padding: 20px; background: #f3f4f6; text-align: center; border-radius: 0 0 10px 10px; font-size: 12px; color: #666;">
+          <p style="margin: 0;">© 2024 Event Ticketing System. All rights reserved.</p>
+        </div>
+      </div>
+    `
+
+    const response = await resend.emails.send({
+      from: 'noreply@example.com',
+      to: attendeeEmail,
+      subject: `Your Ticket for ${eventName} is Ready!`,
+      html,
+    })
+
+    return response
+  } catch (error) {
+    console.error('Failed to send email:', error)
+    throw error
+  }
+}
+
+export async function sendRejectionEmail(
+  attendeeEmail: string,
+  attendeeName: string,
+  eventName: string,
+  reason?: string
+) {
+  try {
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: #fee2e2; color: #991b1b; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+          <h1 style="margin: 0; font-size: 28px;">Payment Verification Status</h1>
+        </div>
+        
+        <div style="padding: 30px; background: #f9fafb; border: 1px solid #e5e7eb;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Hi ${attendeeName},</p>
+          
+          <p style="font-size: 14px; color: #666; margin-bottom: 20px;">
+            We are unable to verify your payment for <strong>${eventName}</strong>.
+          </p>
+          
+          ${reason ? `<div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
+            <p style="margin: 0; font-size: 14px; color: #92400e;">
+              <strong>Reason:</strong> ${reason}
+            </p>
+          </div>` : ''}
+          
+          <p style="font-size: 14px; color: #666; margin-bottom: 20px;">
+            Please contact us at support@example.com to resolve this issue and complete your registration.
+          </p>
+          
+          <p style="font-size: 14px; color: #666;">
+            Best regards,<br>
+            <strong>Event Team</strong>
+          </p>
+        </div>
+        
+        <div style="padding: 20px; background: #f3f4f6; text-align: center; border-radius: 0 0 10px 10px; font-size: 12px; color: #666;">
+          <p style="margin: 0;">© 2024 Event Ticketing System. All rights reserved.</p>
+        </div>
+      </div>
+    `
+
+    const response = await resend.emails.send({
+      from: 'noreply@example.com',
+      to: attendeeEmail,
+      subject: `Payment Verification - ${eventName}`,
+      html,
+    })
+
+    return response
+  } catch (error) {
+    console.error('Failed to send rejection email:', error)
+    throw error
+  }
+}
