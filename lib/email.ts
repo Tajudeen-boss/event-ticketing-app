@@ -141,7 +141,7 @@ export async function sendRejectionEmail(
     `
 
     const response = await resend.emails.send({
-      from: 'noreply@example.com',
+      from: 'tajudeenabdullah026@gmail.com',
       to: attendeeEmail,
       subject: `Payment Verification - ${eventName}`,
       html,
