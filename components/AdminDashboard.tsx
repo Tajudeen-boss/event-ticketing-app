@@ -4,157 +4,89 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { Textarea } from '@/components/ui/textarea'
-import { toast } from 'sonner'
-import { Eye, LogOut, Loader2, Check, X, Ticket } from 'lucide-react'
-import { format } from 'date-fns'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { LogOut, BarChart3, Calendar, Users, DollarSign, Zap } from 'lucide-react'
 
-interface Attendee {
+interface Event {
   id: string
-  email: string
-  firstName: string
-  lastName: string
-  phoneNumber: string
-  isVerified: boolean
-  verifiedAt?: string
-  verificationNotes?: string
-  receiptUrl?: string
-  ticketGenerated: boolean
-  event: {
-    id: string
-    name: string
+  name: string
+  description?: string
+  eventDate: string
+  location: string
+  organizerName: string
+  organizerEmail: string
+  earlyBirdPrice: number
+  regularPrice: number
+  currency: string
+  maxAttendees: number
+  flyerUrl?: string
+  ticketTypes?: TicketType[]
+  _count?: {
+    attendees: number
+    orders: number
   }
+}
+
+interface TicketType {
+  id: string
+  name: string
+  price: number
+  quantity: number
+  quantitySold: number
 }
 
 interface AdminDashboardProps {
   onLogout: () => void
+  eventId?: string | null
 }
 
-interface Ticket {
-  ticketCode: string
-  qrCode: string
-  attendeeId: string
-  attendeeEmail: string
-  attendeeName: string
-  eventName: string
-  eventDate: string
-}
-
-export function AdminDashboard({ onLogout }: AdminDashboardProps) {
-  const [attendees, setAttendees] = useState<Attendee[]>([])
+export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
+  const [events, setEvents] = useState<Event[]>([])
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [selectedAttendee, setSelectedAttendee] = useState<Attendee | null>(null)
-  const [verificationNotes, setVerificationNotes] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'pending' | 'verified'>('pending')
-  const [ticketDialog, setTicketDialog] = useState(false)
-  const [generatedTicket, setGeneratedTicket] = useState<Ticket | null>(null)
-  const [isGeneratingTicket, setIsGeneratingTicket] = useState(false)
 
   useEffect(() => {
-    fetchAttendees()
-  }, [statusFilter])
+    fetchEvents()
+  }, [])
 
-  const fetchAttendees = async () => {
+  const fetchEvents = async () => {
     setIsLoading(true)
     try {
-      const params = new URLSearchParams()
-      params.append('status', statusFilter)
-      
-      const response = await fetch(`/api/admin/attendees?${params}`)
-      if (!response.ok) {
-        if (response.status === 401) {
-          toast.error('Session expired. Please login again.')
-          onLogout()
-          return
-        }
-        throw new Error('Failed to fetch attendees')
-      }
+      const response = await fetch('/api/events', {
+        credentials: 'include',
+      })
+      if (!response.ok) throw new Error('Failed to fetch events')
       const data = await response.json()
-      setAttendees(data)
+      setEvents(data)
+
+      // Auto-select event if eventId is provided
+      if (eventId && data.length > 0) {
+        const event = data.find((e: Event) => e.id === eventId)
+        if (event) setSelectedEvent(event)
+      } else if (data.length > 0) {
+        setSelectedEvent(data[0])
+      }
     } catch (error) {
       console.error('Fetch error:', error)
-      toast.error('Failed to load attendees')
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleVerification = async (attendeeId: string, isVerified: boolean) => {
-    setIsSubmitting(true)
-    try {
-      const response = await fetch('/api/admin/attendees', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          attendeeId,
-          isVerified,
-          verificationNotes,
-        }),
-      })
-
-      if (!response.ok) throw new Error('Update failed')
-
-      toast.success(isVerified ? 'Attendee verified!' : 'Attendee rejected')
-      setSelectedAttendee(null)
-      setVerificationNotes('')
-      fetchAttendees()
-    } catch (error) {
-      console.error('Verification error:', error)
-      toast.error('Failed to update verification status')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const handleGenerateTicket = async (attendeeId: string) => {
-    setIsGeneratingTicket(true)
-    try {
-      const response = await fetch('/api/admin/generate-ticket', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ attendeeId }),
-      })
-
-      if (!response.ok) throw new Error('Failed to generate ticket')
-
-      const data = await response.json()
-      setGeneratedTicket(data.ticket)
-      setTicketDialog(true)
-      toast.success('Ticket generated successfully!')
-      fetchAttendees()
-    } catch (error) {
-      console.error('Generate ticket error:', error)
-      toast.error('Failed to generate ticket')
-    } finally {
-      setIsGeneratingTicket(false)
-    }
-  }
-
-  const filteredAttendees = attendees.filter((a) =>
-    `${a.firstName} ${a.lastName} ${a.email}`.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredEvents = events.filter((e) =>
+    `${e.name} ${e.location} ${e.organizerName}`.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-      <div className="container max-w-6xl mx-auto py-8 px-4">
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-6 py-12">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-foreground">Admin Dashboard</h1>
-            <p className="text-muted-foreground">Manage event registrations and verify payments</p>
+            <h1 className="text-4xl font-bold text-foreground">Event Management</h1>
+            <p className="text-muted-foreground">Manage your events and ticket sales</p>
           </div>
           <Button variant="outline" onClick={onLogout}>
             <LogOut className="mr-2 h-4 w-4" />
@@ -162,213 +94,224 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </Button>
         </div>
 
-        {/* Search and Filter */}
-        <Card className="mb-6">
-          <CardContent className="pt-6 space-y-4">
-            <div className="flex gap-4">
-              <Input
-                placeholder="Search by name or email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Ticket Generation Dialog */}
-        <Dialog open={ticketDialog} onOpenChange={setTicketDialog}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Ticket Generated</DialogTitle>
-              <DialogDescription>
-                {generatedTicket?.attendeeName}
-              </DialogDescription>
-            </DialogHeader>
-            {generatedTicket && (
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm font-medium mb-2">QR Code:</p>
-                  <img src={generatedTicket.qrCode} alt="QR Code" className="w-full border rounded" />
-                </div>
-                <div className="bg-muted p-3 rounded">
-                  <p className="text-xs text-muted-foreground">Ticket Code</p>
-                  <p className="font-mono font-bold">{generatedTicket.ticketCode}</p>
-                </div>
-                <div className="text-sm">
-                  <p className="text-muted-foreground">Event: {generatedTicket.eventName}</p>
-                  <p className="text-muted-foreground">Date: {format(new Date(generatedTicket.eventDate), 'MMM dd, yyyy')}</p>
-                </div>
+        {isLoading ? (
+          <Card className="bg-card border-border">
+            <CardContent className="flex items-center justify-center py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Loading events...</p>
               </div>
-            )}
-            <DialogFooter>
-              <Button onClick={() => setTicketDialog(false)}>Close</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Attendees Table */}
-        <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'pending' | 'verified')}>
-          <TabsList className="grid w-full max-w-sm grid-cols-3">
-            <TabsTrigger value="pending">Pending Verification</TabsTrigger>
-            <TabsTrigger value="verified">Verified</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value={statusFilter} className="space-y-4 mt-6">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : filteredAttendees.length === 0 ? (
-              <Card>
-                <CardContent className="pt-6">
-                  <p className="text-sm text-muted-foreground text-center">
-                    {statusFilter === 'pending' ? 'No pending verifications' : 'No verified attendees'}
-                  </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Events List */}
+            <div className="lg:col-span-1">
+              <Card className="bg-card border-border sticky top-4">
+                <CardHeader>
+                  <CardTitle className="text-lg">Your Events</CardTitle>
+                  <CardDescription>
+                    {events.length} {events.length === 1 ? 'event' : 'events'}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Input
+                    placeholder="Search events..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="bg-background border-border text-foreground"
+                  />
+                  <div className="space-y-2 mt-4 max-h-96 overflow-y-auto">
+                    {filteredEvents.length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-4">
+                        No events found
+                      </p>
+                    ) : (
+                      filteredEvents.map((event) => (
+                        <button
+                          key={event.id}
+                          onClick={() => setSelectedEvent(event)}
+                          className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                            selectedEvent?.id === event.id
+                              ? 'bg-primary/10 border-primary'
+                              : 'border-border hover:bg-card/50'
+                          }`}
+                        >
+                          <p className="font-medium text-sm text-foreground line-clamp-1">
+                            {event.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {new Date(event.eventDate).toLocaleDateString()}
+                          </p>
+                        </button>
+                      ))
+                    )}
+                  </div>
                 </CardContent>
               </Card>
-            ) : (
-              <div className="space-y-4">
-                {filteredAttendees.map((attendee) => (
-                  <Card key={attendee.id}>
-                    <CardContent className="pt-6">
+            </div>
+
+            {/* Event Details */}
+            <div className="lg:col-span-2">
+              {selectedEvent ? (
+                <div className="space-y-6">
+                  {/* Event Header */}
+                  <Card className="bg-card border-border">
+                    <CardHeader>
                       <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <h3 className="font-semibold">
-                              {attendee.firstName} {attendee.lastName}
-                            </h3>
-                            {attendee.isVerified && (
-                              <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
-                                <Check className="h-3 w-3 mr-1" />
-                                Verified
-                              </Badge>
-                            )}
+                        <div>
+                          <CardTitle className="text-2xl">{selectedEvent.name}</CardTitle>
+                          <CardDescription className="mt-2">
+                            {selectedEvent.location}
+                          </CardDescription>
+                        </div>
+                        {selectedEvent.flyerUrl && (
+                          <img
+                            src={selectedEvent.flyerUrl}
+                            alt={selectedEvent.name}
+                            className="w-24 h-24 rounded-lg object-cover"
+                          />
+                        )}
+                      </div>
+                    </CardHeader>
+                  </Card>
+
+                  {/* Stats */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <Card className="bg-card border-border">
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <Users className="h-5 w-5 text-primary" />
                           </div>
-                          <p className="text-sm text-muted-foreground mb-2">{attendee.email}</p>
-                          <p className="text-sm text-muted-foreground">Event: {attendee.event.name}</p>
-                          <p className="text-sm text-muted-foreground">Phone: {attendee.phoneNumber}</p>
-                          {attendee.verificationNotes && (
-                            <p className="text-sm mt-2 p-2 bg-muted rounded">
-                              <strong>Notes:</strong> {attendee.verificationNotes}
+                          <div>
+                            <p className="text-sm text-muted-foreground">Registrations</p>
+                            <p className="text-2xl font-bold text-foreground">
+                              {selectedEvent._count?.attendees || 0}
                             </p>
-                          )}
+                          </div>
                         </div>
-                        <div className="flex gap-2">
-                          {attendee.receiptUrl && (
-                            <a
-                              href={attendee.receiptUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-1 px-3 py-2 text-sm border rounded hover:bg-muted"
+                      </CardContent>
+                    </Card>
+
+                    <Card className="bg-card border-border">
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <DollarSign className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-muted-foreground">Orders</p>
+                            <p className="text-2xl font-bold text-foreground">
+                              {selectedEvent._count?.orders || 0}
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="bg-card border-border">
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <Calendar className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-muted-foreground">Event Date</p>
+                            <p className="text-lg font-bold text-foreground">
+                              {new Date(selectedEvent.eventDate).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="bg-card border-border">
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <Zap className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-muted-foreground">Capacity</p>
+                            <p className="text-lg font-bold text-foreground">
+                              {selectedEvent.maxAttendees} seats
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Ticket Types */}
+                  {selectedEvent.ticketTypes && selectedEvent.ticketTypes.length > 0 && (
+                    <Card className="bg-card border-border">
+                      <CardHeader>
+                        <CardTitle className="text-lg">Ticket Types</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          {selectedEvent.ticketTypes.map((ticket) => (
+                            <div
+                              key={ticket.id}
+                              className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
                             >
-                              <Eye className="h-4 w-4" />
-                              Receipt
-                            </a>
-                          )}
-                          {attendee.isVerified && !attendee.ticketGenerated && (
-                            <Button
-                              size="sm"
-                              variant="default"
-                              onClick={() => handleGenerateTicket(attendee.id)}
-                              disabled={isGeneratingTicket}
-                            >
-                              {isGeneratingTicket ? (
-                                <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                              ) : (
-                                <Ticket className="h-4 w-4 mr-1" />
-                              )}
-                              Generate Ticket
-                            </Button>
-                          )}
-                          {attendee.ticketGenerated && (
-                            <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
-                              <Ticket className="h-3 w-3 mr-1" />
-                              Ticket Sent
-                            </Badge>
-                          )}
-                          {!attendee.isVerified && (
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  onClick={() => {
-                                    setSelectedAttendee(attendee)
-                                    setVerificationNotes('')
-                                  }}
-                                >
-                                  Review
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>Verify Attendee</DialogTitle>
-                                  <DialogDescription>
-                                    {attendee.firstName} {attendee.lastName} ({attendee.email})
-                                  </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4">
-                                  {attendee.receiptUrl && (
-                                    <div>
-                                      <p className="text-sm font-medium mb-2">Receipt Preview:</p>
-                                      {attendee.receiptUrl.endsWith('.pdf') ? (
-                                        <a
-                                          href={attendee.receiptUrl}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="text-sm text-primary hover:underline"
-                                        >
-                                          View PDF Receipt
-                                        </a>
-                                      ) : (
-                                        <img
-                                          src={attendee.receiptUrl}
-                                          alt="Receipt"
-                                          className="max-w-xs rounded border"
-                                        />
-                                      )}
-                                    </div>
-                                  )}
-                                  <div>
-                                    <label className="text-sm font-medium">Notes (optional)</label>
-                                    <Textarea
-                                      placeholder="Add verification notes..."
-                                      value={verificationNotes}
-                                      onChange={(e) => setVerificationNotes(e.target.value)}
-                                      className="mt-2"
-                                    />
-                                  </div>
+                              <div className="flex-1">
+                                <p className="font-medium text-foreground">{ticket.name}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {ticket.quantitySold}/{ticket.quantity} sold
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="font-bold text-foreground">
+                                  {selectedEvent.currency} {ticket.price.toFixed(2)}
+                                </p>
+                                <div className="w-24 h-2 bg-border rounded-full mt-1 overflow-hidden">
+                                  <div
+                                    className="h-full bg-primary"
+                                    style={{
+                                      width: `${(ticket.quantitySold / ticket.quantity) * 100}%`,
+                                    }}
+                                  ></div>
                                 </div>
-                                <DialogFooter>
-                                  <Button
-                                    variant="outline"
-                                    onClick={() => handleVerification(attendee.id, false)}
-                                    disabled={isSubmitting}
-                                  >
-                                    <X className="mr-2 h-4 w-4" />
-                                    Reject
-                                  </Button>
-                                  <Button
-                                    onClick={() => handleVerification(attendee.id, true)}
-                                    disabled={isSubmitting}
-                                  >
-                                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    <Check className="mr-2 h-4 w-4" />
-                                    Verify
-                                  </Button>
-                                </DialogFooter>
-                              </DialogContent>
-                            </Dialog>
-                          )}
+                              </div>
+                            </div>
+                          ))}
                         </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Organizer Info */}
+                  <Card className="bg-card border-border">
+                    <CardHeader>
+                      <CardTitle className="text-lg">Organizer Information</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Name</p>
+                        <p className="text-foreground font-medium">{selectedEvent.organizerName}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Email</p>
+                        <p className="text-foreground font-medium">{selectedEvent.organizerEmail}</p>
                       </div>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+                </div>
+              ) : (
+                <Card className="bg-card border-border">
+                  <CardContent className="flex items-center justify-center py-16">
+                    <div className="text-center">
+                      <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+                      <p className="text-muted-foreground">Select an event to view details</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

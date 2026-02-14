@@ -1,58 +1,60 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { AdminLogin } from '@/components/AdminLogin'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AdminDashboard } from '@/components/AdminDashboard'
-import { useRouter } from 'next/navigation'
+import { Spinner } from '@/components/ui/spinner'
 
 export default function AdminPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const router = useRouter()
+  const eventId = searchParams.get('event')
 
   useEffect(() => {
-    // Check if already authenticated
+    // Check if authenticated by trying to fetch events
     const checkAuth = async () => {
       try {
-        const response = await fetch('/api/admin/attendees?status=pending', {
+        const response = await fetch('/api/events', {
           method: 'GET',
+          credentials: 'include',
         })
         if (response.ok) {
           setIsAuthenticated(true)
+        } else {
+          router.push('/admin/login' + (eventId ? `?event=${eventId}` : ''))
         }
       } catch (error) {
-        // Not authenticated
+        router.push('/admin/login' + (eventId ? `?event=${eventId}` : ''))
       } finally {
         setIsLoading(false)
       }
     }
     checkAuth()
-  }, [])
+  }, [eventId, router])
 
-  const handleLogout = () => {
-    setIsAuthenticated(false)
-    // Clear session cookie by making logout request
-    fetch('/api/admin/logout', { method: 'POST' }).catch(() => {})
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' })
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
+    router.push('/')
   }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
+          <Spinner className="mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading dashboard...</p>
         </div>
       </div>
     )
   }
 
-  return (
-    <>
-      {isAuthenticated ? (
-        <AdminDashboard onLogout={handleLogout} />
-      ) : (
-        <AdminLogin onSuccess={() => setIsAuthenticated(true)} />
-      )}
-    </>
-  )
+  return isAuthenticated ? (
+    <AdminDashboard onLogout={handleLogout} eventId={eventId} />
+  ) : null
 }
