@@ -1,60 +1,69 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { NextRequest, NextResponse } from "next/server";
+import { PrismaClient } from "@prisma/client";
+import { verifyPassword, setAdminSession } from "@/lib/auth";
+import { z } from "zod";
 
-// Simple password verification (in production, use bcrypt or similar)
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'
+const prisma = new PrismaClient();
+
+const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
+});
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { password, eventId } = body
+    const body = await request.json();
+    const validation = loginSchema.safeParse(body);
 
-    if (!password) {
+    if (!validation.success) {
       return NextResponse.json(
-        { error: 'Password is required' },
+        { error: validation.error.errors[0].message },
         { status: 400 }
-      )
+      );
+    }
+
+    const { email, password } = validation.data;
+
+    // Find admin
+    const admin = await prisma.admin.findUnique({
+      where: { email },
+    });
+
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Invalid email or password" },
+        { status: 401 }
+      );
     }
 
     // Verify password
-    if (password !== ADMIN_PASSWORD) {
+    const passwordMatch = await verifyPassword(password, admin.passwordHash);
+
+    if (!passwordMatch) {
       return NextResponse.json(
-        { error: 'Invalid password' },
+        { error: "Invalid email or password" },
         { status: 401 }
-      )
+      );
     }
 
-    // Create session token
-    const sessionToken = `admin_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+    // Set session
+    await setAdminSession(admin.id, admin.email);
 
-    await db.adminSession.create({
-      data: {
-        sessionToken,
-        eventId: eventId || 'all',
-        expiresAt,
-      },
-    })
-
-    const response = NextResponse.json(
-      { success: true, message: 'Authenticated' },
-      { status: 200 }
-    )
-
-    // Set session cookie
-    response.cookies.set('admin_session', sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60, // 24 hours
-    })
-
-    return response
-  } catch (error) {
-    console.error('[admin login] error:', error)
     return NextResponse.json(
-      { error: 'Login failed' },
+      {
+        success: true,
+        message: "Logged in successfully",
+        adminId: admin.id,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("[v0] Admin login error:", error);
+    return NextResponse.json(
+      { error: "Failed to login" },
       { status: 500 }
-    )
+    );
+  } finally {
+    await prisma.$disconnect();
   }
 }

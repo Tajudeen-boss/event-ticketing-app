@@ -1,13 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Upload, Plus, X } from 'lucide-react'
+import { Upload, Plus, X, AlertCircle } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useToast } from '@/hooks/use-toast'
 
 interface TicketType {
   name: string
@@ -20,17 +22,48 @@ const CURRENCIES = ['USD', 'NGN', 'GBP']
 
 export default function CreateEventPage() {
   const router = useRouter()
+  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const [isAuthenticating, setIsAuthenticating] = useState(true)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [adminData, setAdminData] = useState<{ name: string; email: string } | null>(null)
   const [flyerPreview, setFlyerPreview] = useState<string | null>(null)
   const [selectedTicketTypes, setSelectedTicketTypes] = useState<TicketType[]>([])
+
+  useEffect(() => {
+    // Check if user is authenticated by attempting to fetch admin session
+    checkAuthentication()
+  }, [])
+
+  const checkAuthentication = async () => {
+    try {
+      const response = await fetch('/api/admin/session', { method: 'GET' })
+      if (response.ok) {
+        const data = await response.json()
+        setAdminData(data)
+        setIsAuthenticated(true)
+      } else {
+        setIsAuthenticated(false)
+        // Redirect to login after a short delay
+        setTimeout(() => {
+          router.push('/admin/login')
+        }, 500)
+      }
+    } catch {
+      setIsAuthenticated(false)
+      setTimeout(() => {
+        router.push('/admin/login')
+      }, 500)
+    } finally {
+      setIsAuthenticating(false)
+    }
+  }
 
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     eventDate: '',
     location: '',
-    organizerName: '',
-    organizerEmail: '',
     earlyBirdPrice: '',
     regularPrice: '',
     earlyBirdDeadline: '',
@@ -116,18 +149,69 @@ export default function CreateEventPage() {
         }),
       })
 
-      if (response.ok) {
-        const event = await response.json()
-        router.push(`/admin?event=${event.id}`)
-      } else {
-        alert('Failed to create event')
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast({
+          title: 'Error',
+          description: data.error || 'Failed to create event',
+          variant: 'destructive',
+        })
+        return
       }
+
+      toast({
+        title: 'Success',
+        description: 'Event created successfully!',
+      })
+
+      setTimeout(() => {
+        router.push(`/admin?event=${data.id}`)
+      }, 1000)
     } catch (error) {
       console.error('Error creating event:', error)
-      alert('Error creating event')
+      toast({
+        title: 'Error',
+        description: 'Error creating event. Please try again.',
+        variant: 'destructive',
+      })
     } finally {
       setLoading(false)
     }
+  }
+
+  if (isAuthenticating) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Checking authentication...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6">
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                You must be logged in as an organizer to create events.
+              </AlertDescription>
+            </Alert>
+            <Button
+              onClick={() => router.push('/admin/login')}
+              className="w-full mt-4"
+            >
+              Go to Login
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -135,9 +219,16 @@ export default function CreateEventPage() {
       <div className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-foreground mb-2">Create New Event</h1>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground mb-4">
             Set up your event details, pricing, ticket types, and event flyer
           </p>
+          {adminData && (
+            <Alert className="bg-blue-50 border-blue-200">
+              <AlertDescription className="text-blue-900">
+                Creating event as <strong>{adminData.name}</strong> ({adminData.email})
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -226,46 +317,7 @@ export default function CreateEventPage() {
             </CardContent>
           </Card>
 
-          {/* Organizer Info */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle>Organizer Information</CardTitle>
-              <CardDescription>Your details as the event organizer</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="organizerName" className="text-foreground">
-                    Organizer Name *
-                  </Label>
-                  <Input
-                    id="organizerName"
-                    name="organizerName"
-                    placeholder="Your name or company"
-                    value={formData.organizerName}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="organizerEmail" className="text-foreground">
-                    Organizer Email *
-                  </Label>
-                  <Input
-                    id="organizerEmail"
-                    name="organizerEmail"
-                    type="email"
-                    placeholder="your@email.com"
-                    value={formData.organizerEmail}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+
 
           {/* Event Flyer/Image */}
           <Card className="bg-card border-border">
