@@ -36,7 +36,9 @@ interface Event {
 }
 
 export default function EventDetailPage({ params }: { params: { id: string } }) {
+  const { id } = params
   const router = useRouter()
+
   const [event, setEvent] = useState<Event | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({})
@@ -49,28 +51,31 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
-    fetchEvent()
-  }, [params.id])
-
-  const fetchEvent = async () => {
-    try {
-      const response = await fetch(`/api/events/${params.id}`)
-      if (response.ok) {
-        const data = await response.json()
-        setEvent(data)
-        // Initialize ticket quantities
-        const initial: { [key: string]: number } = {}
-        data.ticketTypes?.forEach((t: TicketType) => {
-          initial[t.id] = 0
-        })
-        setSelectedTickets(initial)
+    if (!id) return
+    const fetchEvent = async () => {
+      setLoading(true)
+      try {
+        const res = await fetch(`/api/events/${id}`)
+        if (res.ok) {
+          const data = await res.json()
+          setEvent(data)
+          const initial: { [key: string]: number } = {}
+          data.ticketTypes.forEach((t: TicketType) => {
+            initial[t.id] = 0
+          })
+          setSelectedTickets(initial)
+        } else {
+          console.error('Failed to fetch event:', res.status)
+        }
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setLoading(false)
       }
-    } catch (error) {
-      console.error('Failed to fetch event:', error)
-    } finally {
-      setLoading(false)
     }
-  }
+
+    fetchEvent()
+  }, [id])
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>

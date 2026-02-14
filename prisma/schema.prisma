@@ -15,7 +15,7 @@ model Event {
   id              String    @id @default(cuid())
   name            String
   description     String?   @db.LongText
-  flyerUrl        String?   // URL to uploaded event flyer/image
+  flyerUrl        String?   @db.LongText   // URL to uploaded event flyer/image
   location        String
   eventDate       DateTime  // Main event date
   
