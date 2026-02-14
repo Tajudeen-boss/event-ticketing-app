@@ -10,6 +10,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Admin/Organizer model - event organizers
+model Admin {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String
+  events          Event[]
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([email])
+}
+
 // Event model - main event entity
 model Event {
   id              String    @id @default(cuid())
@@ -32,8 +46,7 @@ model Event {
   
   // Organizer info
   organizerId     String
-  organizerEmail  String
-  organizerName   String
+  admin           Admin     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
   
   ticketTypes     TicketType[]
   attendees       Attendee[]
@@ -101,6 +114,10 @@ model Attendee {
   // Payment receipt
   receiptUrl      String?
   receiptFileName String?
+  
+  // Registration status (PENDING, APPROVED, REJECTED)
+  status          String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  rejectionReason String?
   
   // Verification status
   isVerified      Boolean   @default(false)
