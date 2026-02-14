@@ -6,14 +6,15 @@ export async function GET() {
   try {
     const events = await db.event.findMany({
       where: {
-        date: {
+        eventDate: {
           gte: new Date(),
         },
       },
       orderBy: {
-        date: 'asc',
+        eventDate: 'asc',
       },
       include: {
+        ticketTypes: true,
         _count: {
           select: {
             attendees: true,
@@ -32,13 +33,28 @@ export async function GET() {
   }
 }
 
-// POST create a new event (admin only)
+// POST create a new event
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, description, date, location, maxAttendees, ticketPrice } = body
+    const {
+      name,
+      description,
+      eventDate,
+      location,
+      maxAttendees,
+      earlyBirdPrice,
+      regularPrice,
+      earlyBirdDeadline,
+      currency,
+      organizerId,
+      organizerEmail,
+      organizerName,
+      ticketTypes,
+      flyerUrl,
+    } = body
 
-    if (!name || !date || !location || maxAttendees === undefined || ticketPrice === undefined) {
+    if (!name || !eventDate || !location || !organizerEmail || !organizerName) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -49,10 +65,23 @@ export async function POST(request: NextRequest) {
       data: {
         name,
         description,
-        date: new Date(date),
+        eventDate: new Date(eventDate),
         location,
-        maxAttendees,
-        ticketPrice,
+        maxAttendees: maxAttendees || 1000,
+        earlyBirdPrice: earlyBirdPrice || 0,
+        regularPrice: regularPrice || 0,
+        earlyBirdDeadline: new Date(earlyBirdDeadline),
+        currency: currency || 'USD',
+        organizerId: organizerId || 'org_' + Date.now(),
+        organizerEmail,
+        organizerName,
+        flyerUrl,
+        ticketTypes: {
+          create: ticketTypes || [],
+        },
+      },
+      include: {
+        ticketTypes: true,
       },
     })
 

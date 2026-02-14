@@ -1,30 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import bcrypt from 'bcryptjs'
-import { randomBytes } from 'crypto'
 
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || await hashPassword(process.env.ADMIN_PASSWORD || 'admin123')
-
-async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10)
-}
+// Simple password verification (in production, use bcrypt or similar)
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { password } = body
+    const { password, eventId } = body
 
     if (!password) {
       return NextResponse.json(
-        { error: 'Password required' },
+        { error: 'Password is required' },
         { status: 400 }
       )
     }
 
     // Verify password
-    const isValid = await bcrypt.compare(password, ADMIN_PASSWORD_HASH)
-
-    if (!isValid) {
+    if (password !== ADMIN_PASSWORD) {
       return NextResponse.json(
         { error: 'Invalid password' },
         { status: 401 }
@@ -32,21 +25,19 @@ export async function POST(request: NextRequest) {
     }
 
     // Create session token
-    const sessionToken = randomBytes(32).toString('hex')
+    const sessionToken = `admin_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
 
-    const session = await db.adminSession.create({
+    await db.adminSession.create({
       data: {
         sessionToken,
+        eventId: eventId || 'all',
         expiresAt,
       },
     })
 
     const response = NextResponse.json(
-      {
-        success: true,
-        sessionToken,
-      },
+      { success: true, message: 'Authenticated' },
       { status: 200 }
     )
 

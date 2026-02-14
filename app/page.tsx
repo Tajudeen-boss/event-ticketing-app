@@ -1,179 +1,220 @@
 'use client'
 
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import Link from 'next/link'
-import { Ticket, Shield, Barcode, Mail } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Calendar, MapPin, Users, Ticket } from 'lucide-react'
 
-export default function Home() {
+interface Event {
+  id: string
+  name: string
+  description?: string
+  eventDate: string
+  location: string
+  earlyBirdPrice: number
+  regularPrice: number
+  currency: string
+  maxAttendees: number
+}
+
+export default function HomePage() {
+  const [events, setEvents] = useState<Event[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await fetch('/api/events')
+        if (response.ok) {
+          const data = await response.json()
+          setEvents(data)
+        }
+      } catch (error) {
+        console.error('Failed to fetch events:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchEvents()
+  }, [])
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-      <div className="container max-w-6xl mx-auto py-12 px-4">
-        {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-5xl font-bold text-foreground mb-4">Event Ticketing System</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            A complete solution for event registration, payment verification, ticket generation, and attendee check-in
-          </p>
-        </div>
-
-        {/* Main Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
-          <Link href="/register">
-            <Card className="cursor-pointer hover:shadow-lg transition-shadow h-full">
-              <CardHeader>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                    <Ticket className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <CardTitle>Register for Event</CardTitle>
-                </div>
-                <CardDescription>
-                  Browse events and register with your details
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  1. Select an event<br />
-                  2. Enter your information<br />
-                  3. Upload payment receipt<br />
-                  4. Receive ticket via email
-                </p>
-                <Button className="w-full">Start Registration</Button>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/admin">
-            <Card className="cursor-pointer hover:shadow-lg transition-shadow h-full">
-              <CardHeader>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-lg">
-                    <Shield className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <CardTitle>Admin Dashboard</CardTitle>
-                </div>
-                <CardDescription>
-                  Verify payments and generate tickets
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  1. Review pending registrations<br />
-                  2. Verify payment receipts<br />
-                  3. Generate and send tickets<br />
-                  4. Track attendees
-                </p>
-                <Button className="w-full">Open Dashboard</Button>
-              </CardContent>
-            </Card>
-          </Link>
-        </div>
-
-        {/* Features Grid */}
-        <div className="mb-16">
-          <h2 className="text-3xl font-bold text-foreground mb-8 text-center">Key Features</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card>
-              <CardHeader>
-                <div className="p-2 bg-green-100 dark:bg-green-900 rounded w-fit mb-2">
-                  <Ticket className="h-5 w-5 text-green-600 dark:text-green-400" />
-                </div>
-                <CardTitle className="text-lg">Event Registration</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Easy event selection and attendee registration with real-time seat availability
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded w-fit mb-2">
-                  <Mail className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <CardTitle className="text-lg">Payment Verification</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Upload payment receipts for manual verification with admin notes
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="p-2 bg-yellow-100 dark:bg-yellow-900 rounded w-fit mb-2">
-                  <Barcode className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
-                </div>
-                <CardTitle className="text-lg">QR Code Tickets</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Unique QR codes for each ticket, sent via email after verification
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="p-2 bg-red-100 dark:bg-red-900 rounded w-fit mb-2">
-                  <Shield className="h-5 w-5 text-red-600 dark:text-red-400" />
-                </div>
-                <CardTitle className="text-lg">Admin Controls</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Full control over verification, ticket generation, and audit logs
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="p-2 bg-indigo-100 dark:bg-indigo-900 rounded w-fit mb-2">
-                  <Barcode className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                </div>
-                <CardTitle className="text-lg">Check-in Scanner</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Real-time QR code scanning for quick event day check-ins
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="p-2 bg-pink-100 dark:bg-pink-900 rounded w-fit mb-2">
-                  <Mail className="h-5 w-5 text-pink-600 dark:text-pink-400" />
-                </div>
-                <CardTitle className="text-lg">Email Notifications</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  Automated emails with ticket details and QR codes via Resend
-                </p>
-              </CardContent>
-            </Card>
+    <div className="min-h-screen bg-background">
+      {/* Hero Section */}
+      <section className="border-b border-border bg-gradient-to-br from-card to-background">
+        <div className="max-w-7xl mx-auto px-6 py-20 md:py-28">
+          <div className="space-y-6">
+            <Badge variant="outline" className="w-fit">
+              Professional Event Management
+            </Badge>
+            <div>
+              <h1 className="text-5xl md:text-6xl font-bold text-foreground text-balance mb-4">
+                Discover & Book Events
+              </h1>
+              <p className="text-xl text-muted-foreground max-w-2xl">
+                Browse amazing events with multiple ticket tiers. Create your own event and start selling tickets instantly.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+              <Button asChild size="lg" className="w-fit">
+                <Link href="/create-event">Create Event</Link>
+              </Button>
+              <Button asChild variant="secondary" size="lg" className="w-fit">
+                <a href="#events">Browse Events</a>
+              </Button>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Check-in Section */}
-        <div className="text-center">
-          <h2 className="text-3xl font-bold text-foreground mb-4">Event Day Check-in</h2>
-          <p className="text-muted-foreground mb-8">
-            Use our QR code scanner to quickly check in attendees on event day
+      {/* Events Section */}
+      <section id="events" className="max-w-7xl mx-auto px-6 py-16 md:py-20">
+        <div className="mb-12">
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-2">Featured Events</h2>
+          <p className="text-muted-foreground">
+            {events.length} {events.length === 1 ? 'event' : 'events'} available
           </p>
-          <Link href="/checkin">
-            <Button size="lg">
-              <Barcode className="mr-2 h-5 w-5" />
-              Open Check-in Scanner
-            </Button>
-          </Link>
         </div>
-      </div>
-    </main>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <Card key={i} className="bg-card/50 border-border animate-pulse">
+                <CardHeader>
+                  <div className="h-6 bg-muted rounded w-3/4 mb-2"></div>
+                  <div className="h-4 bg-muted rounded w-1/2"></div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="h-4 bg-muted rounded"></div>
+                    <div className="h-4 bg-muted rounded w-4/5"></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : events.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {events.map((event) => (
+              <Link key={event.id} href={`/event/${event.id}`}>
+                <Card className="bg-card border-border hover:border-primary hover:shadow-lg transition-all duration-300 h-full">
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <CardTitle className="text-xl text-foreground line-clamp-2">
+                          {event.name}
+                        </CardTitle>
+                        <CardDescription className="text-muted-foreground flex items-center gap-1 mt-1">
+                          <MapPin className="h-4 w-4" />
+                          {event.location}
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {event.description || 'Amazing event with multiple ticket options'}
+                    </p>
+                    
+                    <div className="space-y-3 border-t border-border pt-4">
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Calendar className="h-4 w-4" />
+                          Event Date
+                        </div>
+                        <span className="text-foreground font-medium text-xs">
+                          {formatDate(event.eventDate)}
+                        </span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Ticket className="h-4 w-4" />
+                          Early Bird
+                        </div>
+                        <span className="text-primary font-bold">
+                          {event.currency} {event.earlyBirdPrice.toFixed(2)}
+                        </span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Ticket className="h-4 w-4" />
+                          Regular
+                        </div>
+                        <span className="text-foreground">
+                          {event.currency} {event.regularPrice.toFixed(2)}
+                        </span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Users className="h-4 w-4" />
+                          Capacity
+                        </div>
+                        <span className="text-foreground">
+                          {event.maxAttendees} seats
+                        </span>
+                      </div>
+                    </div>
+
+                    <Button className="w-full mt-4" size="sm">
+                      Get Tickets
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <Card className="bg-card border-border">
+            <CardContent className="flex flex-col items-center justify-center py-16">
+              <Ticket className="h-12 w-12 text-muted-foreground mb-4 opacity-50" />
+              <p className="text-lg font-medium text-foreground mb-2">No events yet</p>
+              <p className="text-muted-foreground mb-6">
+                Be the first to create an amazing event
+              </p>
+              <Button asChild>
+                <Link href="/create-event">Create Event</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </section>
+
+      {/* CTA Section */}
+      <section className="border-t border-border bg-card/50">
+        <div className="max-w-7xl mx-auto px-6 py-16 md:py-20">
+          <div className="bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 rounded-xl p-8 md:p-12">
+            <div className="text-center space-y-4">
+              <Badge variant="outline">Host Your Event</Badge>
+              <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+                Ready to Host an Event?
+              </h2>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Create your event, set up multiple ticket types with pricing tiers, upload event flyers, and start selling tickets in minutes. Manage everything from one powerful dashboard.
+              </p>
+              <Button asChild size="lg" className="mt-6 w-fit mx-auto">
+                <Link href="/create-event">Create Event Now</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }
