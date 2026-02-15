@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     const { email, password, name } = validation.data;
 
     // Check if admin already exists
-    const existingAdmin = await prisma.admin.findUnique({
+    const existingAdmin = await db.admin.findUnique({
       where: { email },
     });
 
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     const passwordHash = await hashPassword(password);
 
     // Create admin
-    const admin = await prisma.admin.create({
+    const admin = await db.admin.create({
       data: {
         email,
         name,
@@ -68,7 +68,5 @@ export async function POST(request: NextRequest) {
       { error: "Failed to register admin account" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

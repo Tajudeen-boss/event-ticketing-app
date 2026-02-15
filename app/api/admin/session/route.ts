@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
-
-const prisma = new PrismaClient();
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,7 +13,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const admin = await prisma.admin.findUnique({
+    const admin = await db.admin.findUnique({
       where: { id: adminId },
       select: {
         id: true,
@@ -38,7 +36,5 @@ export async function GET(request: NextRequest) {
       { error: "Failed to get session" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

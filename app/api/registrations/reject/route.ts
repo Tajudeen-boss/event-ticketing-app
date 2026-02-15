@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { sendRejectionEmail } from "@/lib/email";
 import { z } from "zod";
-
-const prisma = new PrismaClient();
 
 const rejectSchema = z.object({
   attendeeId: z.string(),
@@ -37,7 +35,7 @@ export async function POST(request: NextRequest) {
     const { attendeeId, eventId, reason } = validation.data;
 
     // Get event and verify ownership
-    const event = await prisma.event.findUnique({
+    const event = await db.event.findUnique({
       where: { id: eventId },
     });
 
@@ -49,7 +47,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get attendee
-    const attendee = await prisma.attendee.findUnique({
+    const attendee = await db.attendee.findUnique({
       where: { id: attendeeId },
     });
 
@@ -68,7 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Update attendee with rejection
-    const updatedAttendee = await prisma.attendee.update({
+    const updatedAttendee = await db.attendee.update({
       where: { id: attendeeId },
       data: {
         status: "REJECTED",
@@ -102,7 +100,5 @@ export async function POST(request: NextRequest) {
       { error: "Failed to reject registration" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

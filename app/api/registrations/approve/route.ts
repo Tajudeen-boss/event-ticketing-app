@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { generateQRCodeDataUrl } from "@/lib/qr";
 import { sendTicketEmail } from "@/lib/email";
 import { z } from "zod";
 import crypto from "crypto";
-
-const prisma = new PrismaClient();
 
 const approveSchema = z.object({
   attendeeId: z.string(),
@@ -38,7 +36,7 @@ export async function POST(request: NextRequest) {
     const { attendeeId, eventId } = validation.data;
 
     // Get event and verify ownership
-    const event = await prisma.event.findUnique({
+    const event = await db.event.findUnique({
       where: { id: eventId },
       include: { admin: true },
     });
@@ -51,7 +49,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get attendee
-    const attendee = await prisma.attendee.findUnique({
+    const attendee = await db.attendee.findUnique({
       where: { id: attendeeId },
     });
 
@@ -82,7 +80,7 @@ export async function POST(request: NextRequest) {
     const qrCodeDataUrl = await generateQRCodeDataUrl(qrData);
 
     // Update attendee with approval
-    const updatedAttendee = await prisma.attendee.update({
+    const updatedAttendee = await db.attendee.update({
       where: { id: attendeeId },
       data: {
         status: "APPROVED",
@@ -124,7 +122,5 @@ export async function POST(request: NextRequest) {
       { error: "Failed to approve registration" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { verifyQRCodeData } from "@/lib/qr";
 import { z } from "zod";
-
-const prisma = new PrismaClient();
 
 const verifySchema = z.object({
   qrData: z.string(),
@@ -36,7 +34,7 @@ export async function POST(request: NextRequest) {
     const { qrData, eventId } = validation.data;
 
     // Verify event belongs to admin
-    const event = await prisma.event.findUnique({
+    const event = await db.event.findUnique({
       where: { id: eventId },
     });
 
@@ -66,7 +64,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get attendee
-    const attendee = await prisma.attendee.findUnique({
+    const attendee = await db.attendee.findUnique({
       where: { id: qrCodeData.attendeeId },
     });
 
@@ -104,7 +102,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Update attendance
-    const updatedAttendee = await prisma.attendee.update({
+    const updatedAttendee = await db.attendee.update({
       where: { id: attendee.id },
       data: {
         checkedIn: true,
@@ -134,7 +132,5 @@ export async function POST(request: NextRequest) {
       { error: "Failed to verify check-in" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

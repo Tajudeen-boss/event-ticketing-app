@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
+import { db } from '@/lib/db'
 import { getAdminSession } from '@/lib/auth'
 import { z } from 'zod'
-
-const prisma = new PrismaClient()
 
 // GET all events
 export async function GET() {
   try {
-    const events = await prisma.event.findMany({
+    const events = await db.event.findMany({
       where: {
         eventDate: {
           gte: new Date(),
@@ -100,7 +98,7 @@ export async function POST(request: NextRequest) {
     } = validation.data
 
     // Get admin details
-    const admin = await prisma.admin.findUnique({
+    const admin = await db.admin.findUnique({
       where: { id: adminId },
     })
 
@@ -112,7 +110,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create event
-    const event = await prisma.event.create({
+    const event = await db.event.create({
       data: {
         name,
         description,
@@ -141,7 +139,5 @@ export async function POST(request: NextRequest) {
       { error: 'Failed to create event' },
       { status: 500 }
     )
-  } finally {
-    await prisma.$disconnect()
   }
 }

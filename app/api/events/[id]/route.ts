@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
+import { db } from '@/lib/db'
 
 export async function GET(
   _request: NextRequest,
@@ -15,7 +13,7 @@ export async function GET(
       return NextResponse.json({ error: 'Missing event ID' }, { status: 400 })
     }
 
-    const event = await prisma.event.findUnique({
+    const event = await db.event.findUnique({
       where: { id },
       include: {
         ticketTypes: true,
@@ -42,7 +40,5 @@ export async function GET(
   } catch (error) {
     console.error('[v0] Event details error:', error)
     return NextResponse.json({ error: 'Failed to fetch event' }, { status: 500 })
-  } finally {
-    await prisma.$disconnect()
   }
 }

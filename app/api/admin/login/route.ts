@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { verifyPassword, setAdminSession } from "@/lib/auth";
 import { z } from "zod";
-
-const prisma = new PrismaClient();
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -25,7 +23,7 @@ export async function POST(request: NextRequest) {
     const { email, password } = validation.data;
 
     // Find admin
-    const admin = await prisma.admin.findUnique({
+    const admin = await db.admin.findUnique({
       where: { email },
     });
 
@@ -63,7 +61,5 @@ export async function POST(request: NextRequest) {
       { error: "Failed to login" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

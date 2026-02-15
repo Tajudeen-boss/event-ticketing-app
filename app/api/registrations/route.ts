@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
-
-const prisma = new PrismaClient();
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,7 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify event belongs to admin
-    const event = await prisma.event.findUnique({
+    const event = await db.event.findUnique({
       where: { id: eventId },
     });
 
@@ -46,7 +44,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get registrations
-    const registrations = await prisma.attendee.findMany({
+    const registrations = await db.attendee.findMany({
       where: whereClause,
       orderBy: {
         createdAt: "desc",
@@ -75,7 +73,5 @@ export async function GET(request: NextRequest) {
       { error: "Failed to fetch registrations" },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }
