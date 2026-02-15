@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useToast } from '@/hooks/use-toast'
 import {
   CheckCircle2,
   XCircle,
@@ -42,7 +41,6 @@ interface Event {
 export default function AdminDashboardPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { toast } = useToast()
   const eventId = searchParams.get('event')
 
   const [isLoading, setIsLoading] = useState(true)

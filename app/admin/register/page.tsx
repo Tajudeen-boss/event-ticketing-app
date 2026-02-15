@@ -6,12 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useToast } from '@/hooks/use-toast'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 export default function AdminRegisterPage() {
   const router = useRouter()
-  const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [formData, setFormData] = useState({
@@ -31,29 +29,14 @@ export default function AdminRegisterPage() {
 
     // Validation
     if (!formData.name || !formData.email || !formData.password) {
-      toast({
-        title: 'Error',
-        description: 'Please fill in all fields',
-        variant: 'destructive',
-      })
       return
     }
 
     if (formData.password !== formData.confirmPassword) {
-      toast({
-        title: 'Error',
-        description: 'Passwords do not match',
-        variant: 'destructive',
-      })
       return
     }
 
     if (formData.password.length < 8) {
-      toast({
-        title: 'Error',
-        description: 'Password must be at least 8 characters',
-        variant: 'destructive',
-      })
       return
     }
 
@@ -73,29 +56,15 @@ export default function AdminRegisterPage() {
       const data = await response.json()
 
       if (!response.ok) {
-        toast({
-          title: 'Registration Failed',
-          description: data.error || 'Failed to create account',
-          variant: 'destructive',
-        })
         return
       }
-
-      toast({
-        title: 'Success',
-        description: 'Account created successfully! Redirecting...',
-      })
 
       // Redirect to create event
       setTimeout(() => {
         router.push('/create-event')
       }, 1500)
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'An error occurred. Please try again.',
-        variant: 'destructive',
-      })
+      console.error('[v0] Register error:', error)
     } finally {
       setIsLoading(false)
     }

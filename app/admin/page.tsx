@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useToast } from '@/hooks/use-toast'
 import { LogOut, Plus } from 'lucide-react'
 
 interface Event {
@@ -23,7 +22,6 @@ interface Admin {
 export default function AdminPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { toast } = useToast()
   const eventId = searchParams.get('event')
 
   const [isLoading, setIsLoading] = useState(true)
@@ -66,10 +64,6 @@ export default function AdminPage() {
   const handleLogout = async () => {
     try {
       await fetch('/api/admin/logout', { method: 'POST' })
-      toast({
-        title: 'Logged out',
-        description: 'You have been logged out successfully',
-      })
       router.push('/admin/login')
     } catch (error) {
       console.error('[v0] Logout error:', error)

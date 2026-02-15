@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Upload, Plus, X, AlertCircle } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { useToast } from '@/hooks/use-toast'
 
 interface TicketType {
   name: string
@@ -22,7 +21,6 @@ const CURRENCIES = ['USD', 'NGN', 'GBP']
 
 export default function CreateEventPage() {
   const router = useRouter()
-  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [isAuthenticating, setIsAuthenticating] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -152,29 +150,14 @@ export default function CreateEventPage() {
       const data = await response.json()
 
       if (!response.ok) {
-        toast({
-          title: 'Error',
-          description: data.error || 'Failed to create event',
-          variant: 'destructive',
-        })
         return
       }
-
-      toast({
-        title: 'Success',
-        description: 'Event created successfully!',
-      })
 
       setTimeout(() => {
         router.push(`/admin?event=${data.id}`)
       }, 1000)
     } catch (error) {
       console.error('Error creating event:', error)
-      toast({
-        title: 'Error',
-        description: 'Error creating event. Please try again.',
-        variant: 'destructive',
-      })
     } finally {
       setLoading(false)
     }

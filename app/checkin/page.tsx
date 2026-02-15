@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useToast } from '@/hooks/use-toast'
 import { CheckCircle2, XCircle, AlertCircle, LogOut, Loader2, Camera } from 'lucide-react'
 import jsQR from 'jsqr'
 
@@ -27,7 +26,6 @@ interface CheckInResult {
 export default function CheckinPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { toast } = useToast()
   const eventId = searchParams.get('event')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
