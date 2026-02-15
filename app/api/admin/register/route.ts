@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { db } from "@/lib/db";
 import { hashPassword, setAdminSession } from "@/lib/auth";
 import { z } from "zod";
-
-const prisma = new PrismaClient();
 
 const registerSchema = z.object({
   email: z.string().email("Invalid email address"),
