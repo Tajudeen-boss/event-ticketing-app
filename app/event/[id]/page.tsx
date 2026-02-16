@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -35,8 +35,12 @@ interface Event {
   ticketTypes: TicketType[]
 }
 
-export default function EventDetailPage({ params }: { params: { id: string } }) {
-  const { id } = params
+export default function EventDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = use(params)
   const router = useRouter()
 
   const [event, setEvent] = useState<Event | null>(null)

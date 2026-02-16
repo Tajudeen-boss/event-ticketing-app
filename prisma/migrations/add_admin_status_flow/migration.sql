@@ -13,11 +13,14 @@ CREATE TABLE `Admin` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- AlterTable Attendee
-ALTER TABLE `Attendee` ADD COLUMN `status` VARCHAR(191) NOT NULL DEFAULT 'PENDING',
-ADD COLUMN `rejectionReason` VARCHAR(191);
+ALTER TABLE `Attendee`
+  ADD COLUMN `status` VARCHAR(191) NOT NULL DEFAULT 'PENDING',
+  ADD COLUMN `rejectionReason` VARCHAR(191);
 
--- AlterTable Event - Modify organizerId to link to Admin
--- First, we need to handle the existing organizerId data
--- For now, we'll keep the constraint flexible during migration
-ALTER TABLE `Event` DROP FOREIGN KEY `Event_organizerId_fkey`;
-ALTER TABLE `Event` ADD CONSTRAINT `Event_organizerId_fkey` FOREIGN KEY (`organizerId`) REFERENCES `Admin`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+-- AlterTable Event
+ALTER TABLE `Event`
+  ADD CONSTRAINT `Event_organizerId_fkey`
+  FOREIGN KEY (`organizerId`)
+  REFERENCES `Admin`(`id`)
+  ON DELETE CASCADE
+  ON UPDATE CASCADE;

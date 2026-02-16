@@ -85,7 +85,7 @@ export async function sendTicketEmail({
     `
 
     const response = await resend.emails.send({
-      from: 'noreply@example.com',
+      from: 'tajudeenabdullah026@invotrk.com',
       to: attendeeEmail,
       subject: `Your Ticket for ${eventName} is Ready!`,
       html,
@@ -141,7 +141,7 @@ export async function sendRejectionEmail(
     `
 
     const response = await resend.emails.send({
-      from: 'tajudeenabdullah026@gmail.com',
+      from: 'tajudeenabdullah026@invotrk.com',
       to: attendeeEmail,
       subject: `Payment Verification - ${eventName}`,
       html,
