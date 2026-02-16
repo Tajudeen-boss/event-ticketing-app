@@ -8,11 +8,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Eye, EyeOff, Loader2, Lock } from 'lucide-react'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 
 export default function AdminLoginPage() {
   const router = useRouter()
-  const { toast } = useToast()
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -44,18 +43,11 @@ export default function AdminLoginPage() {
 
       if (!response.ok) {
         setError(data.error || 'Login failed')
-        toast({
-          title: 'Login Failed',
-          description: data.error || 'Invalid credentials',
-          variant: 'destructive',
-        })
+        toast.error(data.error || 'Invalid credentials')
         return
       }
 
-      toast({
-        title: 'Success',
-        description: 'Logged in successfully!',
-      })
+      toast.success('Logged in successfully!')
 
       // Redirect to admin dashboard
       setTimeout(() => {
@@ -63,11 +55,7 @@ export default function AdminLoginPage() {
       }, 1000)
     } catch (err) {
       setError('An error occurred. Please try again.')
-      toast({
-        title: 'Error',
-        description: 'An error occurred. Please try again.',
-        variant: 'destructive',
-      })
+      toast.error('An error occurred. Please try again.')
       console.error('Login error:', err)
     } finally {
       setIsLoading(false)

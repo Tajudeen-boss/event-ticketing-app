@@ -7,7 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArrowLeft, Calendar, MapPin, Users, DollarSign, Zap } from 'lucide-react'
+import { toast } from 'sonner'
+import { ReceiptUpload } from '@/components/ReceiptUpload'
 
 interface TicketType {
   id: string
@@ -53,6 +56,8 @@ export default function EventDetailPage({
     phone: '',
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [currentStep, setCurrentStep] = useState<'selection' | 'payment'>('selection')
+  const [createdAttendeeId, setCreatedAttendeeId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -117,7 +122,7 @@ export default function EventDetailPage({
     try {
       const totalTickets = getTotalTickets()
       if (totalTickets === 0) {
-        alert('Please select at least one ticket')
+        toast.error('Please select at least one ticket')
         setIsSubmitting(false)
         return
       }
@@ -141,17 +146,31 @@ export default function EventDetailPage({
 
       if (response.ok) {
         const order = await response.json()
-        alert('Order created successfully! Check your email for details.')
-        router.push('/')
+        // Get the first attendee ID created for this order
+        const attendeesResponse = await fetch(`/api/registrations?eventId=${event?.id}&email=${formData.email}`)
+        if (attendeesResponse.ok) {
+          const attendeesData = await attendeesResponse.json()
+          if (attendeesData.registrations && attendeesData.registrations.length > 0) {
+            setCreatedAttendeeId(attendeesData.registrations[0].id)
+          }
+        }
+        setCurrentStep('payment')
       } else {
-        alert('Failed to create order')
+        toast.error('Failed to create order')
       }
     } catch (error) {
       console.error('Error creating order:', error)
-      alert('Error creating order')
+      toast.error('Error creating order')
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handlePaymentSuccess = () => {
+    toast.success('Receipt uploaded successfully! Waiting for admin confirmation.')
+    setTimeout(() => {
+      router.push('/')
+    }, 2000)
   }
 
   if (loading) {
@@ -273,9 +292,10 @@ export default function EventDetailPage({
         </div>
 
         {/* Ticket Purchase Form */}
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Ticket Selection */}
-          <div className="md:col-span-2">
+        {currentStep === 'selection' ? (
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Ticket Selection */}
+            <div className="md:col-span-2">
             <Card className="bg-card border-border">
               <CardHeader>
                 <CardTitle>Select Tickets</CardTitle>
@@ -412,7 +432,38 @@ export default function EventDetailPage({
               </CardContent>
             </Card>
           </div>
-        </form>
+          </form>
+        ) : (
+          <div className="space-y-6">
+            <Card className="bg-card border-border">
+              <CardHeader>
+                <CardTitle>Payment Verification</CardTitle>
+                <CardDescription>
+                  Please upload your proof of payment to verify your booking
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {createdAttendeeId && (
+                  <ReceiptUpload
+                    attendeeId={createdAttendeeId}
+                    onSuccess={handlePaymentSuccess}
+                  />
+                )}
+              </CardContent>
+            </Card>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setCurrentStep('selection')
+                  setCreatedAttendeeId(null)
+                }}
+              >
+                Back to Tickets
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
