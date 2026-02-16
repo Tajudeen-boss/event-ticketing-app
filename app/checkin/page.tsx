@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 import { CheckCircle2, XCircle, AlertCircle, LogOut, Loader2, Camera } from 'lucide-react'
 import jsQR from 'jsqr'
 
@@ -27,7 +27,6 @@ interface CheckInResult {
 export default function CheckinPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { toast } = useToast()
   const eventId = searchParams.get('event')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -72,11 +71,7 @@ export default function CheckinPage() {
       }
     } catch (error) {
       console.error('[v0] Camera error:', error)
-      toast({
-        title: 'Camera Error',
-        description: 'Unable to access camera. Please check permissions.',
-        variant: 'destructive',
-      })
+      toast.error('Unable to access camera. Please check permissions.')
     }
   }
 
@@ -141,11 +136,7 @@ export default function CheckinPage() {
           success: false,
           message: data.error || 'Check-in failed',
         })
-        toast({
-          title: 'Check-in Failed',
-          description: data.error || 'Invalid QR code',
-          variant: 'destructive',
-        })
+        toast.error(data.error || 'Invalid QR code')
         return
       }
 
@@ -158,10 +149,7 @@ export default function CheckinPage() {
       setCheckedInCount((prev) => prev + 1)
       setManualQRCode('')
 
-      toast({
-        title: 'Success',
-        description: `${data.attendee.name} checked in successfully!`,
-      })
+      toast.success(`${data.attendee.name} checked in successfully!`)
 
       // Allow scanning again after 2 seconds
       setTimeout(() => {
@@ -173,11 +161,7 @@ export default function CheckinPage() {
         success: false,
         message: 'An error occurred during check-in',
       })
-      toast({
-        title: 'Error',
-        description: 'An error occurred. Please try again.',
-        variant: 'destructive',
-      })
+      toast.error('An error occurred. Please try again.')
     } finally {
       setIsProcessing(false)
     }
