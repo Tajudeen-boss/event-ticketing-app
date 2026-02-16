@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
+import { PaymentModal } from '@/components/PaymentModal'
 import {
   CheckCircle2,
   XCircle,
@@ -42,7 +43,6 @@ interface Event {
 export default function AdminDashboardPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { toast } = useToast()
   const eventId = searchParams.get('event')
 
   const [isLoading, setIsLoading] = useState(true)
@@ -93,11 +93,7 @@ export default function AdminDashboardPage() {
       }
     } catch (error) {
       console.error('[v0] Load error:', error)
-      toast({
-        title: 'Error',
-        description: 'Failed to load dashboard data',
-        variant: 'destructive',
-      })
+      toast.error('Failed to load dashboard data')
     } finally {
       setIsLoading(false)
     }
@@ -114,27 +110,16 @@ export default function AdminDashboardPage() {
 
       if (!response.ok) {
         const data = await response.json()
-        toast({
-          title: 'Error',
-          description: data.error || 'Failed to approve registration',
-          variant: 'destructive',
-        })
+        toast.error(data.error || 'Failed to approve registration')
         return
       }
 
-      toast({
-        title: 'Success',
-        description: 'Registration approved and ticket sent!',
-      })
+      toast.success('Registration approved and ticket sent!')
 
       loadData()
     } catch (error) {
       console.error('[v0] Approval error:', error)
-      toast({
-        title: 'Error',
-        description: 'Failed to approve registration',
-        variant: 'destructive',
-      })
+      toast.error('Failed to approve registration')
     } finally {
       setIsFetching(false)
     }
@@ -151,27 +136,16 @@ export default function AdminDashboardPage() {
 
       if (!response.ok) {
         const data = await response.json()
-        toast({
-          title: 'Error',
-          description: data.error || 'Failed to reject registration',
-          variant: 'destructive',
-        })
+        toast.error(data.error || 'Failed to reject registration')
         return
       }
 
-      toast({
-        title: 'Success',
-        description: 'Registration rejected',
-      })
+      toast.success('Registration rejected')
 
       loadData()
     } catch (error) {
       console.error('[v0] Rejection error:', error)
-      toast({
-        title: 'Error',
-        description: 'Failed to reject registration',
-        variant: 'destructive',
-      })
+      toast.error('Failed to reject registration')
     } finally {
       setIsFetching(false)
     }
@@ -383,19 +357,11 @@ export default function AdminDashboardPage() {
 
                         <div className="flex gap-2">
                           {attendee.receiptUrl && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              asChild
-                            >
-                              <a
-                                href={attendee.receiptUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                <Download className="h-4 w-4" />
-                              </a>
-                            </Button>
+                            <PaymentModal
+                              receiptUrl={attendee.receiptUrl}
+                              fileName={`${attendee.firstName}-${attendee.lastName}-receipt`}
+                              attendeeName={`${attendee.firstName} ${attendee.lastName}`}
+                            />
                           )}
 
                           {attendee.status === 'PENDING' && (
