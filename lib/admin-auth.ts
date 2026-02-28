@@ -1,12 +1,18 @@
 import { NextRequest } from 'next/server'
 import { db } from './db'
 
-export async function isAdminAuthenticated(request: NextRequest): Promise<boolean> {
+export type AdminIdentity = {
+  email: string
+}
+
+export async function isAdminAuthenticated(
+  request: NextRequest
+): Promise<AdminIdentity | null> {
   try {
     const sessionToken = request.cookies.get('admin_session')?.value
 
     if (!sessionToken) {
-      return false
+      return null
     }
 
     const session = await db.adminSession.findUnique({
@@ -14,25 +20,30 @@ export async function isAdminAuthenticated(request: NextRequest): Promise<boolea
     })
 
     if (!session) {
-      return false
+      return null
     }
 
-    // Check if session is expired
+    // Session expired
     if (session.expiresAt < new Date()) {
-      // Clean up expired session
       await db.adminSession.delete({
         where: { id: session.id },
       })
-      return false
+      return null
     }
 
-    return true
+    // ✅ Return admin identity instead of boolean
+    return {
+      email: session.adminEmail,
+    }
+
   } catch (error) {
     console.error('Admin auth check error:', error)
-    return false
+    return null
   }
 }
 
-export async function getAdminSessionToken(request: NextRequest): Promise<string | null> {
+export async function getAdminSessionToken(
+  request: NextRequest
+): Promise<string | null> {
   return request.cookies.get('admin_session')?.value || null
 }

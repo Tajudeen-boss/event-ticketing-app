@@ -147,6 +147,7 @@ model Attendee {
 model AdminSession {
   id              String    @id @default(cuid())
   sessionToken    String    @unique
+  adminEmail      String 
   eventId         String
   expiresAt       DateTime
   createdAt       DateTime  @default(now())

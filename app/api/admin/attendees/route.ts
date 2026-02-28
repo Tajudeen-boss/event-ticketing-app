@@ -1,12 +1,19 @@
+export const dynamic = 'force-dynamic'
+
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { isAdminAuthenticated } from '@/lib/admin-auth'
+import { Prisma } from '@prisma/client'
 
+/**
+ * GET /api/admin/attendees
+ * Fetch attendees with optional filters
+ */
 export async function GET(request: NextRequest) {
   try {
-    // Check admin authentication
-    const isAuth = await isAdminAuthenticated(request)
-    if (!isAuth) {
+    const admin = await isAdminAuthenticated(request)
+
+    if (!admin) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
@@ -15,9 +22,9 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url)
     const eventId = searchParams.get('eventId')
-    const status = searchParams.get('status') // 'pending', 'verified', 'rejected'
+    const status = searchParams.get('status')
 
-    let whereClause: any = {}
+    const whereClause: Prisma.AttendeeWhereInput = {}
 
     if (eventId) {
       whereClause.eventId = eventId
@@ -26,7 +33,9 @@ export async function GET(request: NextRequest) {
     if (status === 'pending') {
       whereClause.isVerified = false
       whereClause.receiptUrl = { not: null }
-    } else if (status === 'verified') {
+    }
+
+    if (status === 'verified') {
       whereClause.isVerified = true
     }
 
@@ -41,8 +50,10 @@ export async function GET(request: NextRequest) {
     })
 
     return NextResponse.json(attendees)
+
   } catch (error) {
     console.error('[admin attendees] GET error:', error)
+
     return NextResponse.json(
       { error: 'Failed to fetch attendees' },
       { status: 500 }
@@ -50,11 +61,16 @@ export async function GET(request: NextRequest) {
   }
 }
 
+
+/**
+ * PATCH /api/admin/attendees
+ * Verify or reject attendee
+ */
 export async function PATCH(request: NextRequest) {
   try {
-    // Check admin authentication
-    const isAuth = await isAdminAuthenticated(request)
-    if (!isAuth) {
+    const admin = await isAdminAuthenticated(request)
+
+    if (!admin) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
@@ -62,7 +78,11 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { attendeeId, isVerified, verificationNotes } = body
+    const { attendeeId, isVerified, verificationNotes } = body as {
+      attendeeId: string
+      isVerified: boolean
+      verificationNotes?: string
+    }
 
     if (!attendeeId) {
       return NextResponse.json(
@@ -80,20 +100,23 @@ export async function PATCH(request: NextRequest) {
       },
     })
 
-    // Log audit
+    // ✅ Audit log (adminEmail REQUIRED)
     await db.auditLog.create({
       data: {
         action: isVerified ? 'VERIFY' : 'REJECT',
+        adminEmail: admin.email, // ← FIXED
         attendeeId: attendee.id,
         attendeeEmail: attendee.email,
         eventId: attendee.eventId,
-        details: verificationNotes,
+        details: verificationNotes ?? null,
       },
     })
 
     return NextResponse.json(attendee)
+
   } catch (error) {
     console.error('[admin attendees] PATCH error:', error)
+
     return NextResponse.json(
       { error: 'Failed to update attendee' },
       { status: 500 }
