@@ -43,8 +43,8 @@ interface Event {
 
 export default function AdminDashboardPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const eventId = searchParams.get('event')
+  const searchParams = typeof window !== 'undefined' ? useSearchParams() : null
+  const eventId = searchParams?.get('event') || ''
 
   const [isLoading, setIsLoading] = useState(true)
   const [isFetching, setIsFetching] = useState(false)
@@ -70,10 +70,10 @@ export default function AdminDashboardPage() {
   const loadData = async () => {
     try {
       setIsLoading(true)
-      
+
       // Fetch registrations and stats
       const response = await fetch(`/api/registrations?eventId=${eventId}`)
-      
+
       if (!response.ok) {
         if (response.status === 401) {
           router.push('/admin/login')
