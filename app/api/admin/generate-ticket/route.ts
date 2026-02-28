@@ -12,6 +12,11 @@ export async function POST(request: NextRequest) {
     if (!isAuth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const admin = await isAdminAuthenticated(request);
+
+    if (!admin) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const body = await request.json();
     const { attendeeId } = body;
@@ -105,6 +110,7 @@ export async function POST(request: NextRequest) {
       data: {
         action: "TICKET_GENERATED",
         attendeeId: attendee.id,
+        adminEmail: admin.email,
         attendeeEmail: attendee.email,
         eventId: attendee.event.id,
         details: `Ticket ${ticketCode} generated and email sent`,
