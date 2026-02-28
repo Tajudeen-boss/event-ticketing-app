@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 import { PaymentModal } from '@/components/PaymentModal'
+import { QRCodeModal } from '@/components/QRCodeModal'
 import {
   CheckCircle2,
   XCircle,
@@ -28,6 +29,7 @@ interface Attendee {
   lastName: string
   ticketType: string
   receiptUrl?: string
+  qrCodeUrl?: string
   status: 'PENDING' | 'APPROVED' | 'REJECTED'
   checkedIn: boolean
   checkedInAt?: Date
@@ -372,6 +374,14 @@ export default function AdminDashboardPage() {
                               receiptUrl={attendee.receiptUrl}
                               fileName={`${attendee.firstName}-${attendee.lastName}-receipt`}
                               attendeeName={`${attendee.firstName} ${attendee.lastName}`}
+                            />
+                          )}
+
+                          {attendee.qrCodeUrl && attendee.status === 'APPROVED' && (
+                            <QRCodeModal
+                              qrCodeUrl={attendee.qrCodeUrl}
+                              attendeeName={`${attendee.firstName} ${attendee.lastName}`}
+                              attendeeEmail={attendee.email}
                             />
                           )}
 

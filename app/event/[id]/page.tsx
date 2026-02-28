@@ -56,8 +56,9 @@ export default function EventDetailPage({
     phone: '',
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [currentStep, setCurrentStep] = useState<'selection' | 'payment'>('selection')
+  const [currentStep, setCurrentStep] = useState<'name' | 'receipt' | 'success'>('name')
   const [createdAttendeeId, setCreatedAttendeeId] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     if (!id) return
@@ -120,13 +121,6 @@ export default function EventDetailPage({
     setIsSubmitting(true)
 
     try {
-      const totalTickets = getTotalTickets()
-      if (totalTickets === 0) {
-        toast.error('Please select at least one ticket')
-        setIsSubmitting(false)
-        return
-      }
-
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: {
@@ -138,39 +132,38 @@ export default function EventDetailPage({
           lastName: formData.lastName,
           attendeeEmail: formData.email,
           attendeePhone: formData.phone,
-          selectedTickets,
-          totalPrice: calculateTotalPrice(),
+          selectedTickets: { [event?.ticketTypes[0].id]: 1 }, // Fixed 1 ticket per email
+          totalPrice: event?.ticketTypes[0].price,
           currency: event?.currency,
         }),
       })
 
       if (response.ok) {
         const order = await response.json()
-        // Get the first attendee ID created for this order
+        // Get the attendee ID created for this order
         const attendeesResponse = await fetch(`/api/registrations?eventId=${event?.id}&email=${formData.email}`)
         if (attendeesResponse.ok) {
           const attendeesData = await attendeesResponse.json()
           if (attendeesData.registrations && attendeesData.registrations.length > 0) {
             setCreatedAttendeeId(attendeesData.registrations[0].id)
+            setCurrentStep('receipt')
           }
         }
-        setCurrentStep('payment')
       } else {
-        toast.error('Failed to create order')
+        toast.error('Failed to create registration')
       }
     } catch (error) {
-      console.error('Error creating order:', error)
-      toast.error('Error creating order')
+      console.error('Error creating registration:', error)
+      toast.error('Error during registration')
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const handlePaymentSuccess = () => {
-    toast.success('Receipt uploaded successfully! Waiting for admin confirmation.')
-    setTimeout(() => {
-      router.push('/')
-    }, 2000)
+    setSuccessMessage('Your registration is complete! We will send you a confirmation email shortly.')
+    setCurrentStep('success')
+    toast.success('Receipt uploaded successfully! Confirmation email coming soon.')
   }
 
   if (loading) {
@@ -291,179 +284,183 @@ export default function EventDetailPage({
           )}
         </div>
 
-        {/* Ticket Purchase Form */}
-        {currentStep === 'selection' ? (
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Ticket Selection */}
-            <div className="md:col-span-2">
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle>Select Tickets</CardTitle>
-                <CardDescription>
-                  Choose your ticket type(s) and quantity
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {event.ticketTypes.map((ticket) => {
-                  const available = ticket.quantity - ticket.quantitySold
-                  return (
-                    <div key={ticket.id} className="border border-border rounded-lg p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold text-foreground">{ticket.name}</h3>
-                          {ticket.description && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {ticket.description}
-                            </p>
-                          )}
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xl font-bold text-primary">
-                            {event.currency} {ticket.price.toFixed(2)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {available}/{ticket.quantity} left
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <Label htmlFor={`qty-${ticket.id}`} className="text-sm">
-                          Qty:
-                        </Label>
-                        <Input
-                          id={`qty-${ticket.id}`}
-                          type="number"
-                          min="0"
-                          max={available}
-                          value={selectedTickets[ticket.id] || 0}
-                          onChange={(e) =>
-                            handleTicketQuantityChange(ticket.id, parseInt(e.target.value))
-                          }
-                          className="w-20 bg-background border-border text-foreground"
-                        />
-                        <span className="text-sm text-muted-foreground">
-                          Available: {available}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </CardContent>
-            </Card>
+        {/* Multi-Step Booking Form */}
+        <div>
+          {/* Step Indicator */}
+          <div className="flex justify-center gap-8 mb-8">
+            <div className="flex flex-col items-center">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'name' || currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                1
+              </div>
+              <span className="text-xs mt-2 text-center text-foreground">Enter Name</span>
+            </div>
+            
+            <div className="flex flex-col items-center">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                2
+              </div>
+              <span className="text-xs mt-2 text-center text-foreground">Upload Receipt</span>
+            </div>
+            
+            <div className="flex flex-col items-center">
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                3
+              </div>
+              <span className="text-xs mt-2 text-center text-foreground">Complete</span>
+            </div>
           </div>
 
-          {/* Order Summary */}
-          <div>
-            <Card className="bg-card border-border sticky top-24">
-              <CardHeader>
-                <CardTitle>Order Summary</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total Tickets:</span>
-                    <span className="font-medium text-foreground">{getTotalTickets()}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Unit Price:</span>
-                    <span className="font-medium text-foreground">
-                      {event.currency} {currentPrice.toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="border-t border-border pt-2">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-foreground">Total:</span>
-                      <span className="text-lg font-bold text-primary">
-                        {event.currency} {calculateTotalPrice().toFixed(2)}
-                      </span>
+          {/* Step 1: Name Entry */}
+          {currentStep === 'name' && (
+            <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle>Enter Your Details</CardTitle>
+                  <CardDescription>
+                    Provide your information to register for {event.name}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="firstName" className="text-foreground">First Name</Label>
+                      <Input
+                        id="firstName"
+                        name="firstName"
+                        placeholder="John"
+                        value={formData.firstName}
+                        onChange={handleInputChange}
+                        required
+                        className="mt-2 bg-background border-border text-foreground"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="lastName" className="text-foreground">Last Name</Label>
+                      <Input
+                        id="lastName"
+                        name="lastName"
+                        placeholder="Doe"
+                        value={formData.lastName}
+                        onChange={handleInputChange}
+                        required
+                        className="mt-2 bg-background border-border text-foreground"
+                      />
                     </div>
                   </div>
-                </div>
 
-                {/* Attendee Info */}
-                <div className="space-y-3 border-t border-border pt-4">
-                  <Label className="text-foreground font-semibold">Attendee Information</Label>
-                  <div className="space-y-2">
+                  <div>
+                    <Label htmlFor="email" className="text-foreground">Email Address</Label>
                     <Input
-                      name="firstName"
-                      placeholder="First Name"
-                      value={formData.firstName}
-                      onChange={handleInputChange}
-                      required
-                      className="bg-background border-border text-foreground"
-                    />
-                    <Input
-                      name="lastName"
-                      placeholder="Last Name"
-                      value={formData.lastName}
-                      onChange={handleInputChange}
-                      required
-                      className="bg-background border-border text-foreground"
-                    />
-                    <Input
+                      id="email"
                       name="email"
                       type="email"
-                      placeholder="Email Address"
+                      placeholder="john@example.com"
                       value={formData.email}
                       onChange={handleInputChange}
                       required
-                      className="bg-background border-border text-foreground"
+                      className="mt-2 bg-background border-border text-foreground"
                     />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="phone" className="text-foreground">Phone Number</Label>
                     <Input
+                      id="phone"
                       name="phone"
                       type="tel"
-                      placeholder="Phone Number"
+                      placeholder="+1234567890"
                       value={formData.phone}
                       onChange={handleInputChange}
                       required
-                      className="bg-background border-border text-foreground"
+                      className="mt-2 bg-background border-border text-foreground"
                     />
                   </div>
-                </div>
 
+                  <div className="bg-secondary/30 border border-secondary rounded-lg p-4 mt-6">
+                    <p className="text-sm text-foreground font-semibold">Ticket Details</p>
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="text-muted-foreground">{event.ticketTypes[0].name}</span>
+                      <div>
+                        <span className="text-primary font-bold">{event.currency} {event.ticketTypes[0].price.toFixed(2)}</span>
+                        <span className="text-muted-foreground text-sm ml-2">1 ticket</span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+                <div className="px-6 py-4 border-t border-border flex justify-end">
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-6"
+                  >
+                    {isSubmitting ? 'Processing...' : 'Continue to Payment'}
+                  </Button>
+                </div>
+              </Card>
+            </form>
+          )}
+
+          {/* Step 2: Receipt Upload */}
+          {currentStep === 'receipt' && (
+            <div className="max-w-2xl mx-auto space-y-6">
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle>Upload Payment Receipt</CardTitle>
+                  <CardDescription>
+                    Please upload proof of payment for your booking
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {createdAttendeeId && (
+                    <ReceiptUpload
+                      attendeeId={createdAttendeeId}
+                      onSuccess={handlePaymentSuccess}
+                    />
+                  )}
+                </CardContent>
+              </Card>
+              <div className="flex justify-start">
                 <Button
-                  type="submit"
-                  disabled={isSubmitting || getTotalTickets() === 0}
-                  className="w-full mt-6"
+                  variant="outline"
+                  onClick={() => {
+                    setCurrentStep('name')
+                    setCreatedAttendeeId(null)
+                  }}
                 >
-                  {isSubmitting ? 'Processing...' : 'Book Tickets'}
+                  Back to Details
                 </Button>
-              </CardContent>
-            </Card>
-          </div>
-          </form>
-        ) : (
-          <div className="space-y-6">
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle>Payment Verification</CardTitle>
-                <CardDescription>
-                  Please upload your proof of payment to verify your booking
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {createdAttendeeId && (
-                  <ReceiptUpload
-                    attendeeId={createdAttendeeId}
-                    onSuccess={handlePaymentSuccess}
-                  />
-                )}
-              </CardContent>
-            </Card>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setCurrentStep('selection')
-                  setCreatedAttendeeId(null)
-                }}
-              >
-                Back to Tickets
-              </Button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+
+          {/* Step 3: Success */}
+          {currentStep === 'success' && (
+            <div className="max-w-2xl mx-auto">
+              <Card className="bg-card border-border">
+                <CardContent className="pt-12 pb-12 flex flex-col items-center text-center space-y-4">
+                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                    <svg className="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground">Registration Complete!</h2>
+                    <p className="text-muted-foreground mt-2">{successMessage}</p>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-4">
+                    We will review your payment and send a confirmation email with your QR code shortly.
+                  </p>
+                  <Button
+                    onClick={() => router.push('/')}
+                    className="mt-6 px-8"
+                  >
+                    Back to Home
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
