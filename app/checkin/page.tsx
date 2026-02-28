@@ -26,8 +26,18 @@ interface CheckInResult {
 
 export default function CheckinPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const eventId = searchParams.get('event')
+  const [eventId, setEventId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('event')
+    if (!id) {
+      router.push('/admin')
+      return
+    }
+    setEventId(id)
+  }, [router])
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
 
