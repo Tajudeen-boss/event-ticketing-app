@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "prisma:generate": "prisma generate",
+    "postinstall": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "node prisma/seed.js"
   },
