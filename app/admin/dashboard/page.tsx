@@ -1,7 +1,6 @@
 'use client'
-export const dynamic = "force-dynamic"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -44,12 +43,28 @@ interface Event {
 }
 
 export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Initializing dashboard...</p>
+        </div>
+      </div>
+    }>
+      <AdminDashboardContent />
+    </Suspense>
+  )
+}
+
+function AdminDashboardContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const eventId = searchParams.get('event')
 
   useEffect(() => {
-    if (!eventId) {
+    // Only redirect if eventId is explicitly missing and we're on the client
+    if (eventId === null) {
       router.push('/admin')
     }
   }, [eventId, router])
