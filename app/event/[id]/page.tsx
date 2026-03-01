@@ -197,6 +197,11 @@ export default function EventDetailPage({
     )
   }
 
+  if (!formData.firstName || !formData.lastName || !formData.email) {
+    toast.error('Please fill in all required fields.')
+    return
+  }
+
   const isEarlyBird = new Date() < new Date(event.earlyBirdDeadline)
   const currentPrice = isEarlyBird ? event.earlyBirdPrice : event.regularPrice
 
@@ -293,14 +298,14 @@ export default function EventDetailPage({
               </div>
               <span className="text-xs mt-2 text-center text-foreground">Enter Name</span>
             </div>
-            
+
             <div className="flex flex-col items-center">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                 2
               </div>
               <span className="text-xs mt-2 text-center text-foreground">Upload Receipt</span>
             </div>
-            
+
             <div className="flex flex-col items-center">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                 3

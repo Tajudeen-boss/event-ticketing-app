@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    const body = await request.json();
     const {
       eventId,
       firstName,
@@ -12,35 +12,41 @@ export async function POST(request: NextRequest) {
       attendeePhone,
       selectedTickets,
       currency,
-    } = body
+    } = body;
 
     // --- Validate required fields ---
-    if (!eventId || !firstName || !lastName || !attendeeEmail || !selectedTickets) {
+    if (
+      !eventId ||
+      !firstName ||
+      !lastName ||
+      !attendeeEmail ||
+      !selectedTickets
+    ) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
-      )
+        { error: "Missing required fields" },
+        { status: 400 },
+      );
     }
 
     // --- Ensure only 1 ticket selected ---
-    const ticketEntries = Object.entries(selectedTickets)
+    const ticketEntries = Object.entries(selectedTickets);
     if (ticketEntries.length !== 1 || ticketEntries[0][1] !== 1) {
       return NextResponse.json(
-        { error: 'Only one ticket can be purchased per email.' },
-        { status: 400 }
-      )
+        { error: "Only one ticket can be purchased per email." },
+        { status: 400 },
+      );
     }
 
-    const [ticketTypeId] = Object.keys(selectedTickets)
+    const [ticketTypeId] = Object.keys(selectedTickets);
 
     // --- Verify event exists ---
     const event = await db.event.findUnique({
       where: { id: eventId },
       include: { ticketTypes: true },
-    })
+    });
 
     if (!event) {
-      return NextResponse.json({ error: 'Event not found' }, { status: 404 })
+      return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
     // --- Check if attendee already exists for this event ---
@@ -51,79 +57,86 @@ export async function POST(request: NextRequest) {
           email: attendeeEmail,
         },
       },
-    })
+    });
 
     if (existingAttendee) {
       return NextResponse.json(
-        { error: 'This email already has a ticket for this event.' },
-        { status: 409 }
-      )
+        { error: "This email already has a ticket for this event." },
+        { status: 409 },
+      );
     }
 
     // --- Validate ticket type ---
-    const ticketType = event.ticketTypes.find((t) => t.id === ticketTypeId)
+    const ticketType = event.ticketTypes.find((t) => t.id === ticketTypeId);
     if (!ticketType) {
-      return NextResponse.json({ error: 'Invalid ticket type' }, { status: 400 })
+      return NextResponse.json(
+        { error: "Invalid ticket type" },
+        { status: 400 },
+      );
     }
 
     // --- Create attendee (single record) ---
-    const attendee = await db.attendee.create({
-      data: {
-        email: attendeeEmail,
-        firstName,
-        lastName,
-        phoneNumber: attendeePhone,
-        eventId,
-        ticketType: ticketType.name,
-      },
-    })
-
-    // --- Update ticket sold count ---
-    await db.ticketType.update({
-      where: { id: ticketTypeId },
-      data: {
-        quantitySold: { increment: 1 },
-      },
-    })
-
-    // --- Create order ---
-    const order = await db.order.create({
-      data: {
-        eventId,
-        attendeeEmail,
-        attendeePhone,
-        ticketTypeId,
-        quantity: 1,
-        totalPrice: ticketType.price,
-        currency: currency || 'USD',
-        orderStatus: 'PENDING',
-        paymentStatus: 'UNPAID',
-      },
-    })
+    const [attendee, order] = await db.$transaction([
+      db.attendee.create({
+        data: {
+          email: attendeeEmail,
+          firstName,
+          lastName,
+          phoneNumber: attendeePhone,
+          eventId,
+          ticketType: ticketType.name,
+        },
+      }),
+      db.ticketType.update({
+        where: { id: ticketTypeId },
+        data: {
+          quantitySold: { increment: 1 },
+        },
+      }),
+      db.order.create({
+        data: {
+          eventId,
+          attendeeEmail,
+          attendeePhone,
+          ticketTypeId,
+          quantity: 1,
+          totalPrice: ticketType.price,
+          currency: currency || "NGN",
+          orderStatus: "PENDING",
+          paymentStatus: "UNPAID",
+        },
+      }),
+    ]);
 
     return NextResponse.json(
       { ...order, attendeeId: attendee.id },
-      { status: 201 }
-    )
+      { status: 201 },
+    );
   } catch (error) {
-    console.error('[orders] POST error:', error)
-    return NextResponse.json({ error: 'Failed to create order' }, { status: 500 })
+    console.error("[orders] POST error:", error);
+    return NextResponse.json(
+      { error: "Failed to create order" },
+      { status: 500 },
+    );
   }
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const eventId = request.nextUrl.searchParams.get('eventId')
+    const eventId = request.nextUrl.searchParams.get("eventId");
 
     const orders = await db.order.findMany({
       where: eventId ? { eventId } : {},
       include: { event: true },
-      orderBy: { createdAt: 'desc' },
-    })
+      orderBy: { createdAt: "desc" },
+    });
 
-    return NextResponse.json(orders)
+    return NextResponse.json(orders);
   } catch (error) {
-    console.error('[orders] GET error:', error)
-    return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 })
+    console.error("[orders] GET error:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch orders" },
+      { status: 500 },
+    );
   }
 }
