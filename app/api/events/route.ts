@@ -31,7 +31,21 @@ export async function GET() {
       },
     })
 
-    return NextResponse.json(events)
+    // Add compatibility for EventSelector
+    const transformedEvents = events.map(event => {
+      const isEarlyBird = new Date() < new Date(event.earlyBirdDeadline)
+      const ticketPrice = event.ticketTypes.length > 0
+        ? event.ticketTypes[0].price
+        : (isEarlyBird ? event.earlyBirdPrice : event.regularPrice)
+
+      return {
+        ...event,
+        date: event.eventDate, // for compatibility
+        ticketPrice
+      }
+    })
+
+    return NextResponse.json(transformedEvents)
   } catch (error) {
     console.error('[v0] Events GET error:', error)
     return NextResponse.json(

@@ -101,7 +101,10 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return NextResponse.json(order, { status: 201 })
+    return NextResponse.json(
+      { ...order, attendeeId: attendee.id },
+      { status: 201 }
+    )
   } catch (error) {
     console.error('[orders] POST error:', error)
     return NextResponse.json({ error: 'Failed to create order' }, { status: 500 })
