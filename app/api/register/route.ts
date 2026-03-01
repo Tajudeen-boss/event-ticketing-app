@@ -16,12 +16,17 @@ export async function POST(request: NextRequest) {
 
     // Check if attendee already registered
     const existingAttendee = await db.attendee.findUnique({
-      where: { email },
+      where: {
+        eventId_email: {
+          eventId,
+          email,
+        },
+      },
     })
 
     if (existingAttendee) {
       return NextResponse.json(
-        { error: 'Email already registered' },
+        { error: 'Email already registered for this event' },
         { status: 400 }
       )
     }
@@ -30,6 +35,7 @@ export async function POST(request: NextRequest) {
     const event = await db.event.findUnique({
       where: { id: eventId },
       include: {
+        ticketTypes: true,
         _count: {
           select: {
             attendees: true,
@@ -52,6 +58,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Get a default ticket type if not specified
+    const ticketType = body.ticketType || (event.ticketTypes.length > 0 ? event.ticketTypes[0].name : 'Regular')
+
     // Create attendee registration
     const attendee = await db.attendee.create({
       data: {
@@ -60,6 +69,7 @@ export async function POST(request: NextRequest) {
         lastName,
         phoneNumber,
         eventId,
+        ticketType,
       },
     })
 

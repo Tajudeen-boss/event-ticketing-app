@@ -139,18 +139,17 @@ export default function EventDetailPage({
       })
 
       if (response.ok) {
-        const order = await response.json()
-        // Get the attendee ID created for this order
-        const attendeesResponse = await fetch(`/api/registrations?eventId=${event?.id}&email=${formData.email}`)
-        if (attendeesResponse.ok) {
-          const attendeesData = await attendeesResponse.json()
-          if (attendeesData.registrations && attendeesData.registrations.length > 0) {
-            setCreatedAttendeeId(attendeesData.registrations[0].id)
-            setCurrentStep('receipt')
-          }
+        const orderData = await response.json()
+        // Use the attendee ID returned in the order response
+        if (orderData.attendeeId) {
+          setCreatedAttendeeId(orderData.attendeeId)
+          setCurrentStep('receipt')
+        } else {
+          toast.error('Registration created but failed to proceed to payment. Please contact support.')
         }
       } else {
-        toast.error('Failed to create registration')
+        const errorData = await response.json()
+        toast.error(errorData.error || 'Failed to create registration')
       }
     } catch (error) {
       console.error('Error creating registration:', error)
