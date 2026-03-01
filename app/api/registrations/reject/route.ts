@@ -12,7 +12,6 @@ const rejectSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    // Check admin session
     const { adminId } = await getAdminSession();
 
     if (!adminId) {
@@ -34,7 +33,6 @@ export async function POST(request: NextRequest) {
 
     const { attendeeId, eventId, reason } = validation.data;
 
-    // Get event and verify ownership
     const event = await db.event.findUnique({
       where: { id: eventId },
     });
@@ -46,7 +44,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get attendee
     const attendee = await db.attendee.findUnique({
       where: { id: attendeeId },
     });
@@ -58,14 +55,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (attendee.status !== "PENDING") {
-      return NextResponse.json(
-        { error: "Registration is not in pending status" },
-        { status: 400 }
-      );
-    }
-
-    // Update attendee with rejection
     const updatedAttendee = await db.attendee.update({
       where: { id: attendeeId },
       data: {
@@ -74,28 +63,29 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send rejection email
-    await sendRejectionEmail(
+    // 🔥 NON-BLOCKING EMAIL
+    sendRejectionEmail(
       attendee.email,
       `${attendee.firstName} ${attendee.lastName}`,
       event.name,
       reason
-    );
+    ).catch((err) => {
+      console.error("Rejection email failed:", err);
+    });
 
     return NextResponse.json(
       {
         success: true,
-        message: "Registration rejected and notification sent",
+        message: "Registration rejected",
         attendee: {
           id: updatedAttendee.id,
-          email: updatedAttendee.email,
           status: updatedAttendee.status,
         },
       },
       { status: 200 }
     );
   } catch (error) {
-    console.error("[v0] Rejection error:", error);
+    console.error("Rejection error:", error);
     return NextResponse.json(
       { error: "Failed to reject registration" },
       { status: 500 }

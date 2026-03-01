@@ -13,7 +13,6 @@ const approveSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    // Check admin session
     const { adminId } = await getAdminSession();
 
     if (!adminId) {
@@ -35,10 +34,8 @@ export async function POST(request: NextRequest) {
 
     const { attendeeId, eventId } = validation.data;
 
-    // Get event and verify ownership
     const event = await db.event.findUnique({
       where: { id: eventId },
-      include: { admin: true },
     });
 
     if (!event || event.organizerId !== adminId) {
@@ -48,7 +45,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get attendee
     const attendee = await db.attendee.findUnique({
       where: { id: attendeeId },
     });
@@ -67,8 +63,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate ticket code and QR code
     const ticketCode = crypto.randomBytes(8).toString("hex").toUpperCase();
+
     const qrData = {
       attendeeId: attendee.id,
       eventId: event.id,
@@ -79,7 +75,6 @@ export async function POST(request: NextRequest) {
 
     const qrCodeDataUrl = await generateQRCodeDataUrl(qrData);
 
-    // Update attendee with approval
     const updatedAttendee = await db.attendee.update({
       where: { id: attendeeId },
       data: {
@@ -93,31 +88,31 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send approval email with QR code
-    await sendTicketEmail({
+    // 🔥 NON-BLOCKING EMAIL
+    sendTicketEmail({
       attendeeEmail: attendee.email,
       attendeeName: `${attendee.firstName} ${attendee.lastName}`,
       eventName: event.name,
       eventDate: event.eventDate,
       ticketCode,
       qrCode: qrCodeDataUrl,
+    }).catch((err) => {
+      console.error("Ticket email failed:", err);
     });
 
     return NextResponse.json(
       {
         success: true,
-        message: "Registration approved and ticket sent",
+        message: "Registration approved",
         attendee: {
           id: updatedAttendee.id,
-          email: updatedAttendee.email,
           status: updatedAttendee.status,
-          ticketCode: updatedAttendee.ticketCode,
         },
       },
       { status: 200 }
     );
   } catch (error) {
-    console.error("[v0] Approval error:", error);
+    console.error("Approval error:", error);
     return NextResponse.json(
       { error: "Failed to approve registration" },
       { status: 500 }

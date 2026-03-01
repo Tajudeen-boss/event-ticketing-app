@@ -71,6 +71,7 @@ function AdminDashboardContent() {
 
   const [isLoading, setIsLoading] = useState(true)
   const [isFetching, setIsFetching] = useState(false)
+  const [loadingId, setLoadingId] = useState<string | null>(null)
   const [event, setEvent] = useState<Event | null>(null)
   const [registrations, setRegistrations] = useState<Attendee[]>([])
   const [stats, setStats] = useState({
@@ -119,12 +120,13 @@ function AdminDashboardContent() {
       toast.error('Failed to load dashboard data')
     } finally {
       setIsLoading(false)
+      setIsFetching(false)
     }
   }
 
   const handleApprove = async (attendeeId: string) => {
     try {
-      setIsFetching(true)
+      setLoadingId(attendeeId)
       const response = await fetch('/api/registrations/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -150,7 +152,7 @@ function AdminDashboardContent() {
 
   const handleReject = async (attendeeId: string, reason: string = '') => {
     try {
-      setIsFetching(true)
+      setLoadingId(attendeeId)
       const response = await fetch('/api/registrations/reject', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -170,7 +172,7 @@ function AdminDashboardContent() {
       console.error('[v0] Rejection error:', error)
       toast.error('Failed to reject registration')
     } finally {
-      setIsFetching(false)
+      setLoadingId(null)
     }
   }
 
@@ -409,9 +411,9 @@ function AdminDashboardContent() {
                                 size="sm"
                                 className="bg-green-600 hover:bg-green-700"
                                 onClick={() => handleApprove(attendee.id)}
-                                disabled={isFetching}
+                                disabled={loadingId === attendee.id}
                               >
-                                {isFetching ? (
+                                {loadingId === attendee.id ? (
                                   <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : (
                                   <CheckCircle2 className="h-4 w-4" />
@@ -422,9 +424,9 @@ function AdminDashboardContent() {
                                 size="sm"
                                 variant="destructive"
                                 onClick={() => handleReject(attendee.id)}
-                                disabled={isFetching}
+                                disabled={loadingId === attendee.id}
                               >
-                                {isFetching ? (
+                                {loadingId === attendee.id ? (
                                   <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : (
                                   <XCircle className="h-4 w-4" />
