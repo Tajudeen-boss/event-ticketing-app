@@ -45,18 +45,14 @@ interface Event {
 
 export default function AdminDashboardPage() {
   const router = useRouter()
-  const [eventId, setEventId] = useState<string | null>(null)
+  const searchParams = useSearchParams()
+  const eventId = searchParams.get('event')
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    const params = new URLSearchParams(window.location.search)
-    const id = params.get('event')
-    if (!id) {
+    if (!eventId) {
       router.push('/admin')
-      return
     }
-    setEventId(id)
-  }, [router])
+  }, [eventId, router])
 
   const [isLoading, setIsLoading] = useState(true)
   const [isFetching, setIsFetching] = useState(false)
@@ -72,16 +68,15 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState('pending')
 
   useEffect(() => {
-    if (!eventId) {
-      router.push('/admin')
-      return
+    if (eventId) {
+      loadData()
     }
-    loadData()
   }, [eventId])
 
-  const loadData = async () => {
+  const loadData = async (silent = false) => {
     try {
-      setIsLoading(true)
+      if (!silent) setIsLoading(true)
+      setIsFetching(true)
 
       // Fetch registrations and stats
       const response = await fetch(`/api/registrations?eventId=${eventId}`)
@@ -129,7 +124,7 @@ export default function AdminDashboardPage() {
 
       toast.success('Registration approved and ticket sent!')
 
-      loadData()
+      loadData(true)
     } catch (error) {
       console.error('[v0] Approval error:', error)
       toast.error('Failed to approve registration')
@@ -155,7 +150,7 @@ export default function AdminDashboardPage() {
 
       toast.success('Registration rejected')
 
-      loadData()
+      loadData(true)
     } catch (error) {
       console.error('[v0] Rejection error:', error)
       toast.error('Failed to reject registration')
@@ -186,17 +181,6 @@ export default function AdminDashboardPage() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading dashboard...</p>
-        </div>
-      </div>
-    )
-  }
-
   const filteredReg = getFilteredRegistrations()
 
   return (
@@ -206,20 +190,22 @@ export default function AdminDashboardPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-4xl font-bold text-foreground mb-2">Admin Dashboard</h1>
-            {event && (
+            {event ? (
               <p className="text-muted-foreground">
                 Managing: <strong>{event.name}</strong> • {new Date(event.eventDate).toLocaleDateString()}
               </p>
+            ) : (
+              <div className="h-6 w-48 bg-muted animate-pulse rounded"></div>
             )}
           </div>
           <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={loadData}
+              onClick={() => loadData(true)}
               disabled={isFetching}
             >
-              <RefreshCw className="h-4 w-4 mr-2" />
+              <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
             <Button
@@ -233,8 +219,25 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+        {isLoading ? (
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Card key={i} className="animate-pulse">
+                  <CardHeader className="pb-3 h-20 bg-muted/50"></CardHeader>
+                  <CardContent className="h-16"></CardContent>
+                </Card>
+              ))}
+            </div>
+            <Card className="animate-pulse">
+              <CardHeader className="h-20 bg-muted/50"></CardHeader>
+              <CardContent className="h-96"></CardContent>
+            </Card>
+          </div>
+        ) : (
+          <>
+            {/* Statistics Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium text-muted-foreground">Total</CardTitle>
@@ -424,7 +427,9 @@ export default function AdminDashboardPage() {
             </Tabs>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </>
+    )}
+  </div>
+</div>
   )
 }
