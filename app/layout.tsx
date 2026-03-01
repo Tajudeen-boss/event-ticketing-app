@@ -8,7 +8,7 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'EventTix - Event Ticketing Platform',
+  title: 'ScanTix - Event Ticketing Platform',
   description: 'Create and manage events with ease. Modern event ticketing platform for organizers.',
   generator: 'v0.app',
   icons: {

@@ -17,7 +17,7 @@ export function Navbar() {
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <span className="text-primary-foreground text-sm font-bold">ET</span>
           </div>
-          <span className="text-foreground">EventTix</span>
+          <span className="text-foreground">ScanTix</span>
         </Link>
 
         {/* Navigation Links */}
