@@ -149,9 +149,13 @@ export async function POST(request: NextRequest) {
             name: tt.name,
             description: tt.description,
             earlyBirdPrice: tt.earlyBirdPrice,
-            earlyBirdDeadline: tt.earlyBirdDeadline ? new Date(tt.earlyBirdDeadline) : null,
+            earlyBirdDeadline: tt.earlyBirdDeadline && !isNaN(new Date(tt.earlyBirdDeadline).getTime())
+              ? new Date(tt.earlyBirdDeadline)
+              : null,
             regularPrice: tt.regularPrice,
-            regularDeadline: tt.regularDeadline ? new Date(tt.regularDeadline) : null,
+            regularDeadline: tt.regularDeadline && !isNaN(new Date(tt.regularDeadline).getTime())
+              ? new Date(tt.regularDeadline)
+              : null,
             quantity: tt.quantity,
           })) || [],
         },
