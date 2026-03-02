@@ -39,7 +39,7 @@ model Event {
   accountName     String?
 
   // Ticket info
-  currency        String    @default("USD") // USD, NGN, GBP
+  currency        String    @default("NGN") // USD, NGN, GBP
   maxAttendees    Int
 
   // Organizer info

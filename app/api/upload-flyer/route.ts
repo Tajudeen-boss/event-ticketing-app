@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+export const runtime = "nodejs";
 import { getAdminSession } from "@/lib/auth";
 import cloudinary from "@/lib/cloudinary";
 
