@@ -202,43 +202,45 @@ function AdminDashboardContent() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-4xl font-bold text-foreground mb-2">Admin Dashboard</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0 mb-6 sm:mb-8">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground mb-1 sm:mb-2">Admin Dashboard</h1>
             {event ? (
-              <p className="text-muted-foreground">
+              <p className="text-xs xs:text-sm text-muted-foreground truncate">
                 Managing: <strong>{event.name}</strong> • {new Date(event.eventDate).toLocaleDateString()}
               </p>
             ) : (
               <div className="h-6 w-48 bg-muted animate-pulse rounded"></div>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-shrink-0">
             <Button
               variant="outline"
               size="sm"
               onClick={() => loadData(true)}
               disabled={isFetching}
+              className="text-xs sm:text-sm px-2 sm:px-3"
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? 'animate-spin' : ''}`} />
-              Refresh
+              <RefreshCw className={`h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2 ${isFetching ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleLogout}
+              className="text-xs sm:text-sm px-2 sm:px-3"
             >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
+              <LogOut className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">Logout</span>
             </Button>
           </div>
         </div>
 
         {isLoading ? (
-          <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div className="space-y-6 sm:space-y-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Card key={i} className="animate-pulse">
                   <CardHeader className="pb-3 h-20 bg-muted/50"></CardHeader>
@@ -254,26 +256,26 @@ function AdminDashboardContent() {
         ) : (
           <>
             {/* Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-4 mb-6 sm:mb-8">
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total</CardTitle>
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">Total</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.total}</div>
+              <div className="text-lg sm:text-2xl font-bold">{stats.total}</div>
               <p className="text-xs text-muted-foreground">registrations</p>
             </CardContent>
           </Card>
 
           <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Clock className="h-4 w-4 text-yellow-600" />
-                <span className="text-yellow-900 dark:text-yellow-100">Pending</span>
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1 sm:gap-2">
+                <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-yellow-600 flex-shrink-0" />
+                <span className="text-yellow-900 dark:text-yellow-100 truncate">Pending</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-900 dark:text-yellow-100">
+              <div className="text-lg sm:text-2xl font-bold text-yellow-900 dark:text-yellow-100">
                 {stats.pending}
               </div>
               <p className="text-xs text-yellow-700 dark:text-yellow-200">awaiting approval</p>
@@ -281,14 +283,14 @@ function AdminDashboardContent() {
           </Card>
 
           <Card className="border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                <span className="text-green-900 dark:text-green-100">Approved</span>
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1 sm:gap-2">
+                <CheckCircle2 className="h-3 w-3 sm:h-4 sm:w-4 text-green-600 flex-shrink-0" />
+                <span className="text-green-900 dark:text-green-100 truncate">Approved</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-900 dark:text-green-100">
+              <div className="text-lg sm:text-2xl font-bold text-green-900 dark:text-green-100">
                 {stats.approved}
               </div>
               <p className="text-xs text-green-700 dark:text-green-200">verified</p>
@@ -296,26 +298,26 @@ function AdminDashboardContent() {
           </Card>
 
           <Card className="border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <XCircle className="h-4 w-4 text-red-600" />
-                <span className="text-red-900 dark:text-red-100">Rejected</span>
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1 sm:gap-2">
+                <XCircle className="h-3 w-3 sm:h-4 sm:w-4 text-red-600 flex-shrink-0" />
+                <span className="text-red-900 dark:text-red-100 truncate">Rejected</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-900 dark:text-red-100">
+              <div className="text-lg sm:text-2xl font-bold text-red-900 dark:text-red-100">
                 {stats.rejected}
               </div>
               <p className="text-xs text-red-700 dark:text-red-200">not verified</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Checked In</CardTitle>
+          <Card className="hidden sm:block lg:block">
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className="text-xs sm:text-sm font-medium">Checked In</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats.checkedIn}</div>
+              <div className="text-lg sm:text-2xl font-bold">{stats.checkedIn}</div>
               <p className="text-xs text-muted-foreground">attendees</p>
             </CardContent>
           </Card>
@@ -324,71 +326,81 @@ function AdminDashboardContent() {
         {/* Registrations Tabs */}
         <Card>
           <CardHeader>
-            <CardTitle>Registrations</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-lg sm:text-2xl">Registrations</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">
               Manage event registrations and verify payments
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="pending">
-                  Pending ({stats.pending})
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1 sm:gap-2 h-auto p-1">
+                <TabsTrigger value="pending" className="text-xs sm:text-sm py-2 px-1 sm:px-3 whitespace-nowrap">
+                  <span className="hidden xs:inline">Pending</span>
+                  <span className="inline xs:hidden">P</span>
+                  <span className="text-xs ml-1">({stats.pending})</span>
                 </TabsTrigger>
-                <TabsTrigger value="approved">
-                  Approved ({stats.approved})
+                <TabsTrigger value="approved" className="text-xs sm:text-sm py-2 px-1 sm:px-3 whitespace-nowrap">
+                  <span className="hidden xs:inline">Approved</span>
+                  <span className="inline xs:hidden">A</span>
+                  <span className="text-xs ml-1">({stats.approved})</span>
                 </TabsTrigger>
-                <TabsTrigger value="rejected">
-                  Rejected ({stats.rejected})
+                <TabsTrigger value="rejected" className="text-xs sm:text-sm py-2 px-1 sm:px-3 whitespace-nowrap">
+                  <span className="hidden xs:inline">Rejected</span>
+                  <span className="inline xs:hidden">R</span>
+                  <span className="text-xs ml-1">({stats.rejected})</span>
                 </TabsTrigger>
-                <TabsTrigger value="all">All ({stats.total})</TabsTrigger>
+                <TabsTrigger value="all" className="text-xs sm:text-sm py-2 px-1 sm:px-3 whitespace-nowrap">
+                  <span className="hidden xs:inline">All</span>
+                  <span className="inline xs:hidden">∑</span>
+                  <span className="text-xs ml-1">({stats.total})</span>
+                </TabsTrigger>
               </TabsList>
 
-              <TabsContent value={activeTab} className="space-y-4 mt-6">
+              <TabsContent value={activeTab} className="space-y-3 sm:space-y-4 mt-4 sm:mt-6">
                 {filteredReg.length === 0 ? (
-                  <div className="text-center py-8">
-                    <p className="text-muted-foreground">No registrations found</p>
+                  <div className="text-center py-6 sm:py-8">
+                    <p className="text-xs sm:text-sm text-muted-foreground">No registrations found</p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     {filteredReg.map((attendee) => (
                       <div
                         key={attendee.id}
-                        className="border rounded-lg p-4 flex items-center justify-between hover:bg-accent/50 transition"
+                        className="border rounded-lg p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between hover:bg-accent/50 transition gap-3 sm:gap-0"
                       >
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3">
-                            <div>
-                              <h4 className="font-semibold">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start gap-2 sm:gap-3">
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-semibold text-sm sm:text-base truncate">
                                 {attendee.firstName} {attendee.lastName}
                               </h4>
-                              <p className="text-sm text-muted-foreground">{attendee.email}</p>
+                              <p className="text-xs sm:text-sm text-muted-foreground truncate">{attendee.email}</p>
                             </div>
                           </div>
-                          <div className="flex gap-2 mt-3">
-                            <Badge variant="outline">{attendee.ticketType}</Badge>
+                          <div className="flex flex-wrap gap-1 sm:gap-2 mt-2 sm:mt-3">
+                            <Badge variant="outline" className="text-xs">{attendee.ticketType}</Badge>
                             {attendee.status === 'PENDING' && (
-                              <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">
+                              <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200 text-xs">
                                 Pending
                               </Badge>
                             )}
                             {attendee.status === 'APPROVED' && (
-                              <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+                              <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-xs">
                                 Approved
                               </Badge>
                             )}
                             {attendee.status === 'REJECTED' && (
-                              <Badge variant="destructive">Rejected</Badge>
+                              <Badge variant="destructive" className="text-xs">Rejected</Badge>
                             )}
                             {attendee.checkedIn && (
-                              <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                              <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs">
                                 Checked In
                               </Badge>
                             )}
                           </div>
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-1 sm:gap-2 flex-shrink-0">
                           {attendee.receiptUrl && (
                             <PaymentModal
                               receiptUrl={attendee.receiptUrl}
@@ -409,29 +421,30 @@ function AdminDashboardContent() {
                             <>
                               <Button
                                 size="sm"
-                                className="bg-green-600 hover:bg-green-700"
+                                className="bg-green-600 hover:bg-green-700 text-xs sm:text-sm px-2 sm:px-3 h-8 sm:h-9"
                                 onClick={() => handleApprove(attendee.id)}
                                 disabled={loadingId === attendee.id}
                               >
                                 {loadingId === attendee.id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
                                 ) : (
-                                  <CheckCircle2 className="h-4 w-4" />
+                                  <CheckCircle2 className="h-3 w-3 sm:h-4 sm:w-4" />
                                 )}
-                                <span className="ml-1">Approve</span>
+                                <span className="ml-1 hidden xs:inline">Approve</span>
                               </Button>
                               <Button
                                 size="sm"
                                 variant="destructive"
                                 onClick={() => handleReject(attendee.id)}
                                 disabled={loadingId === attendee.id}
+                                className="text-xs sm:text-sm px-2 sm:px-3 h-8 sm:h-9"
                               >
                                 {loadingId === attendee.id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
                                 ) : (
-                                  <XCircle className="h-4 w-4" />
+                                  <XCircle className="h-3 w-3 sm:h-4 sm:w-4" />
                                 )}
-                                <span className="ml-1">Reject</span>
+                                <span className="ml-1 hidden xs:inline">Reject</span>
                               </Button>
                             </>
                           )}
