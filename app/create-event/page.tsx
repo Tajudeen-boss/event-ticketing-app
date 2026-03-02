@@ -31,6 +31,7 @@ export default function CreateEventPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [adminData, setAdminData] = useState<{ name: string; email: string } | null>(null)
   const [flyerPreview, setFlyerPreview] = useState<string | null>(null)
+  const [uploadingFlyer, setUploadingFlyer] = useState(false)
   const [selectedTicketTypes, setSelectedTicketTypes] = useState<TicketType[]>([])
 
   useEffect(() => {
@@ -83,19 +84,47 @@ export default function CreateEventPage() {
     }))
   }
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      setUploadingFlyer(true)
+      // Preview locally first
       const reader = new FileReader()
       reader.onloadend = () => {
-        const result = reader.result as string
-        setFlyerPreview(result)
-        setFormData((prev) => ({
-          ...prev,
-          flyerUrl: result,
-        }))
+        setFlyerPreview(reader.result as string)
       }
       reader.readAsDataURL(file)
+
+      // Upload to Cloudinary
+      try {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        const response = await fetch('/api/upload-flyer', {
+          method: 'POST',
+          body: formData,
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          toast.error(data.error || 'Failed to upload flyer')
+          setFlyerPreview(null)
+          return
+        }
+
+        setFormData((prev) => ({
+          ...prev,
+          flyerUrl: data.url,
+        }))
+        toast.success('Flyer uploaded successfully')
+      } catch (error) {
+        console.error('Error uploading flyer:', error)
+        toast.error('Error uploading flyer. Please try again.')
+        setFlyerPreview(null)
+      } finally {
+        setUploadingFlyer(false)
+      }
     }
   }
 
@@ -391,11 +420,18 @@ export default function CreateEventPage() {
               <div className="border-2 border-dashed border-border rounded-lg p-8">
                 {flyerPreview ? (
                   <div className="space-y-4">
-                    <img
-                      src={flyerPreview}
-                      alt="Event flyer preview"
-                      className="w-full h-64 object-cover rounded-lg"
-                    />
+                    <div className="relative">
+                      <img
+                        src={flyerPreview}
+                        alt="Event flyer preview"
+                        className={`w-full h-64 object-cover rounded-lg ${uploadingFlyer ? 'opacity-50' : ''}`}
+                      />
+                      {uploadingFlyer && (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                        </div>
+                      )}
+                    </div>
                     <Button
                       type="button"
                       variant="secondary"
@@ -405,6 +441,7 @@ export default function CreateEventPage() {
                         setFormData((prev) => ({ ...prev, flyerUrl: '' }))
                       }}
                       className="w-full"
+                      disabled={uploadingFlyer}
                     >
                       Remove Image
                     </Button>
@@ -413,7 +450,7 @@ export default function CreateEventPage() {
                   <label className="flex flex-col items-center justify-center cursor-pointer">
                     <Upload className="h-8 w-8 text-muted-foreground mb-2" />
                     <span className="text-sm font-medium text-foreground mb-1">
-                      Click to upload flyer
+                      {uploadingFlyer ? 'Uploading...' : 'Click to upload flyer'}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       PNG, JPG up to 5MB
@@ -424,6 +461,7 @@ export default function CreateEventPage() {
                       onChange={handleImageUpload}
                       className="hidden"
                       required={!flyerPreview}
+                      disabled={uploadingFlyer}
                     />
                   </label>
                 )}
@@ -589,7 +627,7 @@ export default function CreateEventPage() {
             </Button>
             <Button
               type="submit"
-              disabled={loading || selectedTicketTypes.length === 0}
+              disabled={loading || uploadingFlyer || selectedTicketTypes.length === 0}
               className="flex-1"
             >
               {loading ? 'Creating...' : 'Create Event'}
