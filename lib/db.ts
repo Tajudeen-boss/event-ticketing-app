@@ -1,11 +1,15 @@
-import { PrismaClient } from '@prisma/client'
+// lib/db.ts
+import { PrismaClient } from "@prisma/client"
 
-const globalForPrisma = global as unknown as { prisma: PrismaClient }
+declare global {
+  var prisma: PrismaClient | undefined
+}
 
+// Reuse PrismaClient in dev to avoid exhausting connection pool
 export const db =
-  globalForPrisma.prisma ||
+  global.prisma ||
   new PrismaClient({
-    log: ['warn', 'error'],
+    log: ["query", "info", "warn", "error"],
   })
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+if (process.env.NODE_ENV !== "production") global.prisma = db
