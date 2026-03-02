@@ -33,10 +33,14 @@ export async function GET() {
 
     // Add compatibility for EventSelector
     const transformedEvents = events.map(event => {
-      const isEarlyBird = new Date() < new Date(event.earlyBirdDeadline)
-      const ticketPrice = event.ticketTypes.length > 0
-        ? event.ticketTypes[0].price
-        : (isEarlyBird ? event.earlyBirdPrice : event.regularPrice)
+      let ticketPrice = 0
+      if (event.ticketTypes.length > 0) {
+        const firstTicket = event.ticketTypes[0]
+        const isEarlyBird = firstTicket.earlyBirdDeadline && new Date() < new Date(firstTicket.earlyBirdDeadline)
+        ticketPrice = isEarlyBird && firstTicket.earlyBirdPrice !== null
+          ? firstTicket.earlyBirdPrice
+          : firstTicket.regularPrice
+      }
 
       return {
         ...event,
@@ -61,15 +65,18 @@ const createEventSchema = z.object({
   eventDate: z.string(),
   location: z.string().min(1, 'Location is required'),
   maxAttendees: z.number().optional(),
-  earlyBirdPrice: z.number(),
-  regularPrice: z.number(),
-  earlyBirdDeadline: z.string(),
+  bankName: z.string().optional(),
+  accountNumber: z.string().optional(),
+  accountName: z.string().optional(),
   currency: z.string().default('USD'),
   ticketTypes: z.array(z.object({
     name: z.string(),
-    price: z.number(),
-    quantity: z.number(),
     description: z.string().optional(),
+    earlyBirdPrice: z.number().optional().nullable(),
+    earlyBirdDeadline: z.string().optional().nullable(),
+    regularPrice: z.number(),
+    regularDeadline: z.string().optional().nullable(),
+    quantity: z.number().optional().nullable(),
   })).optional(),
   flyerUrl: z.string().optional(),
 })
@@ -103,9 +110,9 @@ export async function POST(request: NextRequest) {
       eventDate,
       location,
       maxAttendees,
-      earlyBirdPrice,
-      regularPrice,
-      earlyBirdDeadline,
+      bankName,
+      accountNumber,
+      accountName,
       currency,
       ticketTypes,
       flyerUrl,
@@ -131,14 +138,22 @@ export async function POST(request: NextRequest) {
         eventDate: new Date(eventDate),
         location,
         maxAttendees: maxAttendees || 1000,
-        earlyBirdPrice,
-        regularPrice,
-        earlyBirdDeadline: new Date(earlyBirdDeadline),
+        bankName,
+        accountNumber,
+        accountName,
         currency,
         organizerId: adminId,
         flyerUrl,
         ticketTypes: {
-          create: ticketTypes || [],
+          create: ticketTypes?.map(tt => ({
+            name: tt.name,
+            description: tt.description,
+            earlyBirdPrice: tt.earlyBirdPrice,
+            earlyBirdDeadline: tt.earlyBirdDeadline ? new Date(tt.earlyBirdDeadline) : null,
+            regularPrice: tt.regularPrice,
+            regularDeadline: tt.regularDeadline ? new Date(tt.regularDeadline) : null,
+            quantity: tt.quantity,
+          })) || [],
         },
       },
       include: {

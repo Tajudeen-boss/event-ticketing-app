@@ -75,6 +75,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Calculate current price
+    const isEarlyBird = ticketType.earlyBirdDeadline && new Date() < new Date(ticketType.earlyBirdDeadline);
+    const currentPrice = isEarlyBird && ticketType.earlyBirdPrice !== null
+      ? ticketType.earlyBirdPrice
+      : ticketType.regularPrice;
+
     // --- Create attendee (single record) ---
     const [attendee, order] = await db.$transaction([
       db.attendee.create({
@@ -100,8 +106,8 @@ export async function POST(request: NextRequest) {
           attendeePhone,
           ticketTypeId,
           quantity: 1,
-          totalPrice: ticketType.price,
-          currency: currency || "NGN",
+          totalPrice: currentPrice,
+          currency: currency || "USD",
           orderStatus: "PENDING",
           paymentStatus: "UNPAID",
         },
