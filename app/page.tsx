@@ -13,10 +13,9 @@ interface Event {
   description?: string
   eventDate: string
   location: string
-  earlyBirdPrice: number
-  regularPrice: number
   currency: string
   maxAttendees: number
+  ticketPrice: number
 }
 
 export default function HomePage() {
@@ -147,7 +146,7 @@ export default function HomePage() {
                           Early Bird
                         </div>
                         <span className="text-primary font-bold">
-                          {event.currency} {event.earlyBirdPrice.toFixed(2)}
+                          {event.currency} {event.ticketPrice.toFixed(2)}
                         </span>
                       </div>
                       
@@ -157,7 +156,7 @@ export default function HomePage() {
                           Regular
                         </div>
                         <span className="text-foreground">
-                          {event.currency} {event.regularPrice.toFixed(2)}
+                          {event.currency} {event.ticketPrice.toFixed(2)}
                         </span>
                       </div>
                       
