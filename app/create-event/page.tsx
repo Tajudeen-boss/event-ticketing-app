@@ -238,14 +238,14 @@ export default function CreateEventPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-12">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">Create New Event</h1>
-          <p className="text-muted-foreground mb-4">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground mb-2">Create New Event</h1>
+          <p className="text-xs xs:text-sm text-muted-foreground mb-4">
             Set up your event details, pricing, ticket types, and event flyer
           </p>
           {adminData && (
-            <Alert className="bg-blue-50 border-blue-200">
+            <Alert className="bg-blue-50 border-blue-200 text-xs sm:text-sm">
               <AlertDescription className="text-blue-900">
                 Creating event as <strong>{adminData.name}</strong> ({adminData.email})
               </AlertDescription>
@@ -253,15 +253,15 @@ export default function CreateEventPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
           {/* Event Basic Info */}
           <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle>Event Details</CardTitle>
-              <CardDescription>Basic information about your event</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl">Event Details</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">Basic information about your event</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <Label htmlFor="name" className="text-foreground">
                     Event Name *
@@ -307,9 +307,9 @@ export default function CreateEventPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
-                  <Label htmlFor="eventDate" className="text-foreground">
+                  <Label htmlFor="eventDate" className="text-foreground text-sm">
                     Event Date & Time *
                   </Label>
                   <Input
@@ -319,11 +319,11 @@ export default function CreateEventPage() {
                     value={formData.eventDate}
                     onChange={handleInputChange}
                     required
-                    className="mt-1 bg-background border-border text-foreground"
+                    className="mt-1 bg-background border-border text-foreground text-sm"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="maxAttendees" className="text-foreground">
+                  <Label htmlFor="maxAttendees" className="text-foreground text-sm">
                     Total Ticket Number (Max Attendees)
                   </Label>
                   <Input
@@ -332,11 +332,11 @@ export default function CreateEventPage() {
                     type="number"
                     value={formData.maxAttendees}
                     onChange={handleInputChange}
-                    className="mt-1 bg-background border-border text-foreground"
+                    className="mt-1 bg-background border-border text-foreground text-sm"
                   />
                 </div>
-                <div>
-                  <Label htmlFor="currency" className="text-foreground">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="currency" className="text-foreground text-sm">
                     Currency *
                   </Label>
                   <select
@@ -344,7 +344,7 @@ export default function CreateEventPage() {
                     name="currency"
                     value={formData.currency}
                     onChange={handleInputChange}
-                    className="mt-1 w-full px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="mt-1 w-full px-3 py-2 bg-background border border-border rounded-md text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     {CURRENCIES.map((curr) => (
                       <option key={curr} value={curr}>
@@ -360,11 +360,11 @@ export default function CreateEventPage() {
           {/* Payment Details */}
           <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle>Payment Details</CardTitle>
-              <CardDescription>Add bank details for ticket payments</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl">Payment Details</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">Add bank details for ticket payments</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 <div>
                   <Label htmlFor="bankName" className="text-foreground">
                     Bank Name
@@ -413,22 +413,22 @@ export default function CreateEventPage() {
           {/* Flyer/Image */}
           <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle>Event Flyer</CardTitle>
-              <CardDescription>Upload a promotional image for your event</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl">Event Flyer</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">Upload a promotional image for your event</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="border-2 border-dashed border-border rounded-lg p-8">
+              <div className="border-2 border-dashed border-border rounded-lg p-4 sm:p-8">
                 {flyerPreview ? (
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     <div className="relative">
                       <img
                         src={flyerPreview}
                         alt="Event flyer preview"
-                        className={`w-full h-64 object-cover rounded-lg ${uploadingFlyer ? 'opacity-50' : ''}`}
+                        className={`w-full h-40 sm:h-64 object-cover rounded-lg ${uploadingFlyer ? 'opacity-50' : ''}`}
                       />
                       {uploadingFlyer && (
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                          <div className="animate-spin rounded-full h-8 sm:h-12 w-8 sm:w-12 border-b-2 border-primary"></div>
                         </div>
                       )}
                     </div>
@@ -440,7 +440,7 @@ export default function CreateEventPage() {
                         setFlyerPreview(null)
                         setFormData((prev) => ({ ...prev, flyerUrl: '' }))
                       }}
-                      className="w-full"
+                      className="w-full text-xs sm:text-sm"
                       disabled={uploadingFlyer}
                     >
                       Remove Image
@@ -448,11 +448,11 @@ export default function CreateEventPage() {
                   </div>
                 ) : (
                   <label className="flex flex-col items-center justify-center cursor-pointer">
-                    <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-                    <span className="text-sm font-medium text-foreground mb-1">
+                    <Upload className="h-6 sm:h-8 w-6 sm:w-8 text-muted-foreground mb-2" />
+                    <span className="text-xs sm:text-sm font-medium text-foreground mb-1 text-center">
                       {uploadingFlyer ? 'Uploading...' : 'Click to upload flyer'}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground text-center">
                       PNG, JPG up to 5MB
                     </span>
                     <input
@@ -472,12 +472,12 @@ export default function CreateEventPage() {
           {/* Ticket Types */}
           <Card className="bg-card border-border">
             <CardHeader>
-              <CardTitle>Ticket Types</CardTitle>
-              <CardDescription>Configure different ticket categories</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl">Ticket Types</CardTitle>
+              <CardDescription className="text-xs sm:text-sm">Configure different ticket categories</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label className="text-foreground mb-3 block">
+                <Label className="text-foreground text-sm mb-3 block">
                   Select Ticket Types *
                 </Label>
                 <div className="flex flex-wrap gap-2 mb-4">
@@ -489,7 +489,7 @@ export default function CreateEventPage() {
                           ? 'default'
                           : 'outline'
                       }
-                      className="cursor-pointer px-3 py-2 text-sm"
+                      className="cursor-pointer px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm"
                       onClick={() => addTicketType(type)}
                     >
                       {type}
@@ -499,22 +499,23 @@ export default function CreateEventPage() {
               </div>
 
               {selectedTicketTypes.length > 0 && (
-                <div className="space-y-4">
-                  <Label className="text-foreground">Ticket Type Details</Label>
+                <div className="space-y-3 sm:space-y-4">
+                  <Label className="text-foreground text-sm">Ticket Type Details</Label>
                   {selectedTicketTypes.map((ticket, index) => (
-                    <div key={index} className="border border-border rounded-lg p-4 space-y-3">
+                    <div key={index} className="border border-border rounded-lg p-3 sm:p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-semibold text-foreground">{ticket.name}</h4>
+                        <h4 className="font-semibold text-sm text-foreground">{ticket.name}</h4>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() => removeTicketType(index)}
+                          className="h-8 w-8 p-0"
                         >
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                         <div>
                           <Label className="text-sm text-muted-foreground">
                             Early Bird Price ({formData.currency})

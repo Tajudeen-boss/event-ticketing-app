@@ -205,28 +205,28 @@ export default function EventDetailPage({
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-12">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Back Button */}
-        <Button variant="ghost" onClick={() => router.back()} className="mb-6">
+        <Button variant="ghost" onClick={() => router.back()} className="mb-4 sm:mb-6 px-2 sm:px-4">
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Events
+          <span className="text-sm">Back</span>
         </Button>
 
         {/* Event Header */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12">
           <div className="md:col-span-2">
-            <div className="space-y-4">
+            <div className="space-y-4 sm:space-y-4">
               <div>
-                <h1 className="text-4xl font-bold text-foreground">{event.name}</h1>
+                <h1 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground text-balance">{event.name}</h1>
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Calendar className="h-5 w-5" />
-                  <span>
+                <div className="flex items-center gap-2 text-xs xs:text-sm text-muted-foreground">
+                  <Calendar className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-balance">
                     {new Date(event.eventDate).toLocaleDateString('en-US', {
-                      weekday: 'long',
-                      month: 'long',
+                      weekday: 'short',
+                      month: 'short',
                       day: 'numeric',
                       year: 'numeric',
                       hour: '2-digit',
@@ -234,32 +234,32 @@ export default function EventDetailPage({
                     })}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="h-5 w-5" />
-                  <span>{event.location}</span>
+                <div className="flex items-center gap-2 text-xs xs:text-sm text-muted-foreground">
+                  <MapPin className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-balance">{event.location}</span>
                 </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Users className="h-5 w-5" />
+                <div className="flex items-center gap-2 text-xs xs:text-sm text-muted-foreground">
+                  <Users className="h-4 w-4 flex-shrink-0" />
                   <span>Up to {event.maxAttendees} attendees</span>
                 </div>
               </div>
 
               {event.description && (
-                <div className="mt-6">
-                  <h2 className="font-semibold text-foreground mb-2">About This Event</h2>
-                  <p className="text-muted-foreground whitespace-pre-wrap">{event.description}</p>
+                <div className="mt-4 sm:mt-6">
+                  <h2 className="font-semibold text-sm xs:text-base text-foreground mb-2">About This Event</h2>
+                  <p className="text-xs xs:text-sm text-muted-foreground whitespace-pre-wrap line-clamp-3 sm:line-clamp-none">{event.description}</p>
                 </div>
               )}
 
-              <div className="mt-6 p-4 bg-card/50 border border-border rounded-lg">
-                <div className="flex items-center gap-2">
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">Organizer</p>
-                    <p className="font-medium text-foreground">{event.organizerName}</p>
+              <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-card/50 border border-border rounded-lg">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-muted-foreground">Organizer</p>
+                    <p className="font-medium text-sm text-foreground truncate">{event.organizerName}</p>
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground text-right">Contact</p>
-                    <p className="font-medium text-foreground text-right">{event.organizerEmail}</p>
+                  <div className="w-full sm:w-auto">
+                    <p className="text-xs text-muted-foreground sm:text-right">Contact</p>
+                    <p className="font-medium text-sm text-foreground truncate sm:text-right">{event.organizerEmail}</p>
                   </div>
                 </div>
               </div>
@@ -272,7 +272,7 @@ export default function EventDetailPage({
               <img
                 src={event.flyerUrl}
                 alt={event.name}
-                className="w-full h-auto rounded-lg object-cover"
+                className="w-full h-auto rounded-lg object-cover max-h-64 sm:max-h-none"
               />
             </div>
           )}
@@ -281,43 +281,43 @@ export default function EventDetailPage({
         {/* Multi-Step Booking Form */}
         <div>
           {/* Step Indicator */}
-          <div className="flex justify-center gap-8 mb-8">
+          <div className="flex justify-center gap-3 sm:gap-8 mb-6 sm:mb-8">
             <div className="flex flex-col items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'name' || currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+              <div className={`w-8 sm:w-10 h-8 sm:h-10 rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm ${currentStep === 'name' || currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                 1
               </div>
-              <span className="text-xs mt-2 text-center text-foreground">Enter Name</span>
+              <span className="text-xs mt-1 sm:mt-2 text-center text-foreground max-w-16 sm:max-w-none">Enter Name</span>
             </div>
 
             <div className="flex flex-col items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+              <div className={`w-8 sm:w-10 h-8 sm:h-10 rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm ${currentStep === 'receipt' || currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                 2
               </div>
-              <span className="text-xs mt-2 text-center text-foreground">Upload Receipt</span>
+              <span className="text-xs mt-1 sm:mt-2 text-center text-foreground max-w-16 sm:max-w-none">Upload Receipt</span>
             </div>
 
             <div className="flex flex-col items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm ${currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+              <div className={`w-8 sm:w-10 h-8 sm:h-10 rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm ${currentStep === 'success' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                 3
               </div>
-              <span className="text-xs mt-2 text-center text-foreground">Complete</span>
+              <span className="text-xs mt-1 sm:mt-2 text-center text-foreground max-w-16 sm:max-w-none">Complete</span>
             </div>
           </div>
 
           {/* Step 1: Name Entry */}
           {currentStep === 'name' && (
-            <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+            <form onSubmit={handleSubmit} className="max-w-2xl mx-auto px-4 sm:px-0">
               <Card className="bg-card border-border">
                 <CardHeader>
-                  <CardTitle>Enter Your Details</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-lg sm:text-2xl">Enter Your Details</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
                     Provide your information to register for {event.name}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <Label htmlFor="firstName" className="text-foreground">First Name</Label>
+                      <Label htmlFor="firstName" className="text-foreground text-sm">First Name</Label>
                       <Input
                         id="firstName"
                         name="firstName"
@@ -325,11 +325,11 @@ export default function EventDetailPage({
                         value={formData.firstName}
                         onChange={handleInputChange}
                         required
-                        className="mt-2 bg-background border-border text-foreground"
+                        className="mt-1 sm:mt-2 bg-background border-border text-foreground text-sm"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="lastName" className="text-foreground">Last Name</Label>
+                      <Label htmlFor="lastName" className="text-foreground text-sm">Last Name</Label>
                       <Input
                         id="lastName"
                         name="lastName"
@@ -337,7 +337,7 @@ export default function EventDetailPage({
                         value={formData.lastName}
                         onChange={handleInputChange}
                         required
-                        className="mt-2 bg-background border-border text-foreground"
+                        className="mt-1 sm:mt-2 bg-background border-border text-foreground text-sm"
                       />
                     </div>
                   </div>
@@ -441,34 +441,34 @@ export default function EventDetailPage({
 
           {/* Step 2: Receipt Upload */}
           {currentStep === 'receipt' && (
-            <div className="max-w-2xl mx-auto space-y-6">
+            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6 px-4 sm:px-0">
               <Card className="bg-card border-border">
                 <CardHeader>
-                  <CardTitle>Upload Payment Receipt</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-lg sm:text-2xl">Upload Payment Receipt</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
                     Please upload proof of payment for your booking
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-4 sm:space-y-6">
                   {event.bankName && (
-                    <div className="bg-muted p-4 rounded-lg space-y-3">
-                      <h3 className="font-semibold text-foreground text-sm uppercase tracking-wider">Bank Payment Details</h3>
-                      <div className="grid grid-cols-1 gap-1">
-                        <div className="flex justify-between text-sm">
+                    <div className="bg-muted p-3 sm:p-4 rounded-lg space-y-2 sm:space-y-3">
+                      <h3 className="font-semibold text-foreground text-xs sm:text-sm uppercase tracking-wider">Bank Payment Details</h3>
+                      <div className="grid grid-cols-1 gap-1 sm:gap-2">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-xs sm:text-sm gap-1">
                           <span className="text-muted-foreground">Bank Name:</span>
-                          <span className="font-medium text-foreground">{event.bankName}</span>
+                          <span className="font-medium text-foreground text-right sm:text-right break-words">{event.bankName}</span>
                         </div>
-                        <div className="flex justify-between text-sm">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-xs sm:text-sm gap-1">
                           <span className="text-muted-foreground">Account Number:</span>
-                          <span className="font-medium text-foreground">{event.accountNumber}</span>
+                          <span className="font-medium text-foreground text-right sm:text-right break-all">{event.accountNumber}</span>
                         </div>
-                        <div className="flex justify-between text-sm">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-xs sm:text-sm gap-1">
                           <span className="text-muted-foreground">Account Name:</span>
-                          <span className="font-medium text-foreground">{event.accountName}</span>
+                          <span className="font-medium text-foreground text-right sm:text-right break-words">{event.accountName}</span>
                         </div>
-                        <div className="flex justify-between text-sm pt-2 border-t border-border mt-2">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-xs sm:text-sm pt-2 border-t border-border mt-2 gap-1">
                           <span className="text-muted-foreground">Amount to Pay:</span>
-                          <span className="font-bold text-primary">{event.currency} {currentPrice.toFixed(2)}</span>
+                          <span className="font-bold text-primary text-right sm:text-right">{event.currency} {currentPrice.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>

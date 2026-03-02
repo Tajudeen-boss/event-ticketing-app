@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant xs (&:is(@media (min-width: 420px) _));
 
 :root {
   --background: oklch(0.99 0 0);

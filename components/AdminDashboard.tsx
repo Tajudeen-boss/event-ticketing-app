@@ -82,36 +82,36 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-6 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0 mb-6 sm:mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-foreground">Event Management</h1>
-            <p className="text-muted-foreground">Manage your events and ticket sales</p>
+            <h1 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground">Event Management</h1>
+            <p className="text-xs xs:text-sm text-muted-foreground mt-1">Manage your events and ticket sales</p>
           </div>
-          <Button variant="outline" onClick={onLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
+          <Button variant="outline" onClick={onLogout} className="w-full sm:w-auto text-xs sm:text-sm">
+            <LogOut className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
             Logout
           </Button>
         </div>
 
         {isLoading ? (
           <Card className="bg-card border-border">
-            <CardContent className="flex items-center justify-center py-12">
+            <CardContent className="flex items-center justify-center py-8 sm:py-12">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Loading events...</p>
+                <div className="animate-spin rounded-full h-8 sm:h-12 w-8 sm:w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-xs sm:text-sm text-muted-foreground">Loading events...</p>
               </div>
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
             {/* Events List */}
             <div className="lg:col-span-1">
               <Card className="bg-card border-border sticky top-4">
                 <CardHeader>
-                  <CardTitle className="text-lg">Your Events</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-base sm:text-lg">Your Events</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
                     {events.length} {events.length === 1 ? 'event' : 'events'}
                   </CardDescription>
                 </CardHeader>
@@ -120,11 +120,11 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                     placeholder="Search events..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="bg-background border-border text-foreground"
+                    className="bg-background border-border text-foreground text-sm"
                   />
                   <div className="space-y-2 mt-4 max-h-96 overflow-y-auto">
                     {filteredEvents.length === 0 ? (
-                      <p className="text-sm text-muted-foreground text-center py-4">
+                      <p className="text-xs text-muted-foreground text-center py-4">
                         No events found
                       </p>
                     ) : (
@@ -132,13 +132,13 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                         <button
                           key={event.id}
                           onClick={() => setSelectedEvent(event)}
-                          className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                          className={`w-full text-left p-2 sm:p-3 rounded-lg border transition-colors ${
                             selectedEvent?.id === event.id
                               ? 'bg-primary/10 border-primary'
                               : 'border-border hover:bg-card/50'
                           }`}
                         >
-                          <p className="font-medium text-sm text-foreground line-clamp-1">
+                          <p className="font-medium text-xs sm:text-sm text-foreground line-clamp-1">
                             {event.name}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
@@ -155,14 +155,14 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
             {/* Event Details */}
             <div className="lg:col-span-2">
               {selectedEvent ? (
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   {/* Event Header */}
                   <Card className="bg-card border-border">
                     <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <CardTitle className="text-2xl">{selectedEvent.name}</CardTitle>
-                          <CardDescription className="mt-2">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
+                        <div className="flex-1 min-w-0">
+                          <CardTitle className="text-lg sm:text-2xl text-balance">{selectedEvent.name}</CardTitle>
+                          <CardDescription className="text-xs sm:text-sm mt-2">
                             {selectedEvent.location}
                           </CardDescription>
                         </div>
@@ -170,7 +170,7 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                           <img
                             src={selectedEvent.flyerUrl}
                             alt={selectedEvent.name}
-                            className="w-24 h-24 rounded-lg object-cover"
+                            className="w-20 sm:w-24 h-20 sm:h-24 rounded-lg object-cover flex-shrink-0"
                           />
                         )}
                       </div>
@@ -178,16 +178,16 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                   </Card>
 
                   {/* Stats */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
                     <Card className="bg-card border-border">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-primary/10 rounded-lg">
-                            <Users className="h-5 w-5 text-primary" />
+                      <CardContent className="pt-3 sm:pt-6">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <div className="p-1.5 sm:p-2 bg-primary/10 rounded-lg flex-shrink-0">
+                            <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                           </div>
-                          <div>
-                            <p className="text-sm text-muted-foreground">Registrations</p>
-                            <p className="text-2xl font-bold text-foreground">
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm text-muted-foreground">Registrations</p>
+                            <p className="text-lg sm:text-2xl font-bold text-foreground">
                               {selectedEvent._count?.attendees || 0}
                             </p>
                           </div>
@@ -196,14 +196,14 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                     </Card>
 
                     <Card className="bg-card border-border">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-primary/10 rounded-lg">
-                            <DollarSign className="h-5 w-5 text-primary" />
+                      <CardContent className="pt-3 sm:pt-6">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <div className="p-1.5 sm:p-2 bg-primary/10 rounded-lg flex-shrink-0">
+                            <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                           </div>
-                          <div>
-                            <p className="text-sm text-muted-foreground">Orders</p>
-                            <p className="text-2xl font-bold text-foreground">
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm text-muted-foreground">Orders</p>
+                            <p className="text-lg sm:text-2xl font-bold text-foreground">
                               {selectedEvent._count?.orders || 0}
                             </p>
                           </div>
@@ -212,14 +212,14 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                     </Card>
 
                     <Card className="bg-card border-border">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-primary/10 rounded-lg">
-                            <Calendar className="h-5 w-5 text-primary" />
+                      <CardContent className="pt-3 sm:pt-6">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <div className="p-1.5 sm:p-2 bg-primary/10 rounded-lg flex-shrink-0">
+                            <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                           </div>
-                          <div>
-                            <p className="text-sm text-muted-foreground">Event Date</p>
-                            <p className="text-lg font-bold text-foreground">
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm text-muted-foreground">Event Date</p>
+                            <p className="text-sm sm:text-lg font-bold text-foreground">
                               {new Date(selectedEvent.eventDate).toLocaleDateString()}
                             </p>
                           </div>
@@ -228,14 +228,14 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                     </Card>
 
                     <Card className="bg-card border-border">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-primary/10 rounded-lg">
-                            <Zap className="h-5 w-5 text-primary" />
+                      <CardContent className="pt-3 sm:pt-6">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <div className="p-1.5 sm:p-2 bg-primary/10 rounded-lg flex-shrink-0">
+                            <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                           </div>
-                          <div>
-                            <p className="text-sm text-muted-foreground">Capacity</p>
-                            <p className="text-lg font-bold text-foreground">
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm text-muted-foreground">Capacity</p>
+                            <p className="text-sm sm:text-lg font-bold text-foreground">
                               {selectedEvent.maxAttendees} seats
                             </p>
                           </div>

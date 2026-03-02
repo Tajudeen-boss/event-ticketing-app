@@ -55,24 +55,24 @@ export default function HomePage() {
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <section className="border-b border-border bg-gradient-to-br from-card to-background">
-        <div className="max-w-7xl mx-auto px-6 py-20 md:py-28">
-          <div className="space-y-6">
-            <Badge variant="outline" className="w-fit">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20 md:py-28">
+          <div className="space-y-4 sm:space-y-6">
+            <Badge variant="outline" className="w-fit text-xs sm:text-sm">
               Professional Event Management
             </Badge>
             <div>
-              <h1 className="text-5xl md:text-6xl font-bold text-foreground text-balance mb-4">
+              <h1 className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-bold text-foreground text-balance mb-3 sm:mb-4">
                 Discover & Book Events
               </h1>
-              <p className="text-xl text-muted-foreground max-w-2xl">
+              <p className="text-sm xs:text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl">
                 Browse amazing events with multiple ticket tiers. Create your own event and start selling tickets instantly.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button asChild size="lg" className="w-fit">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-2 sm:pt-4">
+              <Button asChild size="sm" className="w-full sm:w-fit">
                 <Link href="/create-event">Create Event</Link>
               </Button>
-              <Button asChild variant="secondary" size="lg" className="w-fit">
+              <Button asChild variant="secondary" size="sm" className="w-full sm:w-fit">
                 <a href="#events">Browse Events</a>
               </Button>
             </div>
@@ -81,16 +81,16 @@ export default function HomePage() {
       </section>
 
       {/* Events Section */}
-      <section id="events" className="max-w-7xl mx-auto px-6 py-16 md:py-20">
-        <div className="mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-2">Featured Events</h2>
-          <p className="text-muted-foreground">
+      <section id="events" className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
+        <div className="mb-8 sm:mb-12">
+          <h2 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground mb-2">Featured Events</h2>
+          <p className="text-xs xs:text-sm text-muted-foreground">
             {events.length} {events.length === 1 ? 'event' : 'events'} available
           </p>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[...Array(6)].map((_, i) => (
               <Card key={i} className="bg-card/50 border-border animate-pulse">
                 <CardHeader>
@@ -107,7 +107,7 @@ export default function HomePage() {
             ))}
           </div>
         ) : events.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {events.map((event) => (
               <Link key={event.id} href={`/event/${event.id}`}>
                 <Card className="bg-card border-border hover:border-primary hover:shadow-lg transition-all duration-300 h-full">
@@ -197,17 +197,17 @@ export default function HomePage() {
 
       {/* CTA Section */}
       <section className="border-t border-border bg-card/50">
-        <div className="max-w-7xl mx-auto px-6 py-16 md:py-20">
-          <div className="bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 rounded-xl p-8 md:p-12">
-            <div className="text-center space-y-4">
-              <Badge variant="outline">Host Your Event</Badge>
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
+          <div className="bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 rounded-lg sm:rounded-xl p-6 sm:p-8 md:p-12">
+            <div className="text-center space-y-3 sm:space-y-4">
+              <Badge variant="outline" className="text-xs sm:text-sm">Host Your Event</Badge>
+              <h2 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground">
                 Ready to Host an Event?
               </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              <p className="text-sm xs:text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
                 Create your event, set up multiple ticket types with pricing tiers, upload event flyers, and start selling tickets in minutes. Manage everything from one powerful dashboard.
               </p>
-              <Button asChild size="lg" className="mt-6 w-fit mx-auto">
+              <Button asChild size="sm" className="mt-4 sm:mt-6 w-full sm:w-fit block sm:inline-block">
                 <Link href="/create-event">Create Event Now</Link>
               </Button>
             </div>
