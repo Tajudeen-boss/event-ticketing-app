@@ -15,10 +15,13 @@ import { ReceiptUpload } from '@/components/ReceiptUpload'
 interface TicketType {
   id: string
   name: string
-  price: number
-  quantity: number
-  quantitySold: number
   description?: string
+  earlyBirdPrice: number | null
+  earlyBirdDeadline: string | null
+  regularPrice: number
+  regularDeadline: string | null
+  quantity: number | null
+  quantitySold: number
 }
 
 interface Event {
@@ -29,9 +32,9 @@ interface Event {
   location: string
   organizerName: string
   organizerEmail: string
-  earlyBirdPrice: number
-  regularPrice: number
-  earlyBirdDeadline: string
+  bankName: string | null
+  accountNumber: string | null
+  accountName: string | null
   currency: string
   maxAttendees: number
   flyerUrl?: string
@@ -48,7 +51,7 @@ export default function EventDetailPage({
 
   const [event, setEvent] = useState<Event | null>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedTickets, setSelectedTickets] = useState<{ [key: string]: number }>({})
+  const [selectedTicketTypeId, setSelectedTicketTypeId] = useState<string>('')
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -69,11 +72,9 @@ export default function EventDetailPage({
         if (res.ok) {
           const data = await res.json()
           setEvent(data)
-          const initial: { [key: string]: number } = {}
-          data.ticketTypes.forEach((t: TicketType) => {
-            initial[t.id] = 0
-          })
-          setSelectedTickets(initial)
+          if (data.ticketTypes.length > 0) {
+            setSelectedTicketTypeId(data.ticketTypes[0].id)
+          }
         } else {
           console.error('Failed to fetch event:', res.status)
         }
@@ -97,28 +98,27 @@ export default function EventDetailPage({
     }))
   }
 
-  const handleTicketQuantityChange = (ticketId: string, quantity: number) => {
-    setSelectedTickets((prev) => ({
-      ...prev,
-      [ticketId]: Math.max(0, quantity),
-    }))
+  const getTicketPrice = (ticket: TicketType) => {
+    const isEarlyBird = ticket.earlyBirdDeadline && new Date() < new Date(ticket.earlyBirdDeadline)
+    return isEarlyBird && ticket.earlyBirdPrice !== null ? ticket.earlyBirdPrice : ticket.regularPrice
   }
 
   const calculateTotalPrice = () => {
-    if (!event) return 0
-    return Object.entries(selectedTickets).reduce((total, [ticketId, quantity]) => {
-      const ticket = event.ticketTypes.find((t) => t.id === ticketId)
-      return total + (ticket?.price || 0) * quantity
-    }, 0)
-  }
-
-  const getTotalTickets = () => {
-    return Object.values(selectedTickets).reduce((a, b) => a + b, 0)
+    if (!event || !selectedTicketTypeId) return 0
+    const ticket = event.ticketTypes.find((t) => t.id === selectedTicketTypeId)
+    return ticket ? getTicketPrice(ticket) : 0
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
+
+    const selectedTicket = event?.ticketTypes.find(t => t.id === selectedTicketTypeId)
+    if (!selectedTicket) {
+      toast.error('Please select a ticket type')
+      setIsSubmitting(false)
+      return
+    }
 
     try {
       const response = await fetch('/api/orders', {
@@ -132,8 +132,8 @@ export default function EventDetailPage({
           lastName: formData.lastName,
           attendeeEmail: formData.email,
           attendeePhone: formData.phone,
-          selectedTickets: { [event?.ticketTypes[0].id]: 1 }, // Fixed 1 ticket per email
-          totalPrice: event?.ticketTypes[0].price,
+          selectedTickets: { [selectedTicket.id]: 1 }, // Fixed 1 ticket per email
+          totalPrice: getTicketPrice(selectedTicket),
           currency: event?.currency,
         }),
       })
@@ -202,8 +202,9 @@ export default function EventDetailPage({
     return
   }
 
-  const isEarlyBird = new Date() < new Date(event.earlyBirdDeadline)
-  const currentPrice = isEarlyBird ? event.earlyBirdPrice : event.regularPrice
+  const selectedTicket = event.ticketTypes.find(t => t.id === selectedTicketTypeId)
+  const currentPrice = selectedTicket ? getTicketPrice(selectedTicket) : 0
+  const isEarlyBird = selectedTicket?.earlyBirdDeadline && new Date() < new Date(selectedTicket.earlyBirdDeadline)
 
   return (
     <div className="min-h-screen bg-background">
@@ -219,14 +220,6 @@ export default function EventDetailPage({
           <div className="md:col-span-2">
             <div className="space-y-4">
               <div>
-                <div className="flex items-center gap-2 mb-2">
-                  {isEarlyBird && (
-                    <Badge className="bg-primary text-primary-foreground">
-                      <Zap className="h-3 w-3 mr-1" />
-                      Early Bird
-                    </Badge>
-                  )}
-                </div>
                 <h1 className="text-4xl font-bold text-foreground">{event.name}</h1>
               </div>
 
@@ -380,14 +373,59 @@ export default function EventDetailPage({
                     />
                   </div>
 
+                  <div className="space-y-3">
+                    <Label className="text-foreground">Select Ticket Type</Label>
+                    <div className="space-y-2">
+                      {event.ticketTypes.map((ticket) => {
+                        const price = getTicketPrice(ticket)
+                        const isTicketEarlyBird = ticket.earlyBirdDeadline && new Date() < new Date(ticket.earlyBirdDeadline)
+                        const isSoldOut = ticket.quantity !== null && ticket.quantitySold >= ticket.quantity
+
+                        return (
+                          <div
+                            key={ticket.id}
+                            className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer transition-colors ${
+                              selectedTicketTypeId === ticket.id
+                                ? 'border-primary bg-primary/5'
+                                : 'border-border hover:bg-muted'
+                            } ${isSoldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            onClick={() => !isSoldOut && setSelectedTicketTypeId(ticket.id)}
+                          >
+                            <div className="flex flex-col">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-foreground">{ticket.name}</span>
+                                {isTicketEarlyBird && (
+                                  <Badge className="bg-primary text-primary-foreground text-[10px] h-4">
+                                    Early Bird
+                                  </Badge>
+                                )}
+                              </div>
+                              {ticket.description && (
+                                <span className="text-xs text-muted-foreground">{ticket.description}</span>
+                              )}
+                              {ticket.quantity !== null && (
+                                <span className="text-[10px] text-muted-foreground">
+                                  {ticket.quantity - ticket.quantitySold} tickets left
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-right">
+                              <p className="font-bold text-foreground">
+                                {event.currency} {price.toFixed(2)}
+                              </p>
+                              {isSoldOut && <p className="text-[10px] text-destructive uppercase">Sold Out</p>}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
                   <div className="bg-secondary/30 border border-secondary rounded-lg p-4 mt-6">
-                    <p className="text-sm text-foreground font-semibold">Ticket Details</p>
+                    <p className="text-sm text-foreground font-semibold">Registration Summary</p>
                     <div className="flex justify-between items-center mt-2">
-                      <span className="text-muted-foreground">{event.ticketTypes[0].name}</span>
-                      <div>
-                        <span className="text-primary font-bold">{event.currency} {event.ticketTypes[0].price.toFixed(2)}</span>
-                        <span className="text-muted-foreground text-sm ml-2">1 ticket</span>
-                      </div>
+                      <span className="text-muted-foreground">1 x {selectedTicket?.name}</span>
+                      <span className="text-primary font-bold">{event.currency} {currentPrice.toFixed(2)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -414,7 +452,30 @@ export default function EventDetailPage({
                     Please upload proof of payment for your booking
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-6">
+                  {event.bankName && (
+                    <div className="bg-muted p-4 rounded-lg space-y-3">
+                      <h3 className="font-semibold text-foreground text-sm uppercase tracking-wider">Bank Payment Details</h3>
+                      <div className="grid grid-cols-1 gap-1">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Bank Name:</span>
+                          <span className="font-medium text-foreground">{event.bankName}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Account Number:</span>
+                          <span className="font-medium text-foreground">{event.accountNumber}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Account Name:</span>
+                          <span className="font-medium text-foreground">{event.accountName}</span>
+                        </div>
+                        <div className="flex justify-between text-sm pt-2 border-t border-border mt-2">
+                          <span className="text-muted-foreground">Amount to Pay:</span>
+                          <span className="font-bold text-primary">{event.currency} {currentPrice.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   {createdAttendeeId && (
                     <ReceiptUpload
                       attendeeId={createdAttendeeId}

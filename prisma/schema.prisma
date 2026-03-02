@@ -32,29 +32,27 @@ model Event {
   flyerUrl        String?   @db.LongText   // URL to uploaded event flyer/image
   location        String
   eventDate       DateTime  // Main event date
-  
-  // Early bird pricing
-  earlyBirdPrice  Float
-  earlyBirdDeadline DateTime
-  
-  // Regular pricing
-  regularPrice    Float
-  
+
+  // Payment info
+  bankName        String?
+  accountNumber   String?
+  accountName     String?
+
   // Ticket info
   currency        String    @default("USD") // USD, NGN, GBP
   maxAttendees    Int
-  
+
   // Organizer info
   organizerId     String
   admin           Admin     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
-  
+
   ticketTypes     TicketType[]
   attendees       Attendee[]
   orders          Order[]
-  
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  
+
   @@index([eventDate])
   @@index([organizerId])
 }
@@ -64,16 +62,22 @@ model TicketType {
   id              String    @id @default(cuid())
   eventId         String
   event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  
+
   name            String    // "VIP", "VVIP", "Regular", "OnSite", "Remote", "Table of 5"
   description     String?
-  price           Float     // Price for this ticket type
-  quantity        Int       // Total available tickets
+
+  // Pricing
+  earlyBirdPrice  Float?
+  earlyBirdDeadline DateTime?
+  regularPrice    Float
+  regularDeadline DateTime?
+
+  quantity        Int?      // Total available tickets for this type (optional)
   quantitySold    Int       @default(0)
-  
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  
+
   @@index([eventId])
 }
 

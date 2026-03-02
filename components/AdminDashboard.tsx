@@ -16,8 +16,6 @@ interface Event {
   location: string
   organizerName: string
   organizerEmail: string
-  earlyBirdPrice: number
-  regularPrice: number
   currency: string
   maxAttendees: number
   flyerUrl?: string
@@ -31,8 +29,11 @@ interface Event {
 interface TicketType {
   id: string
   name: string
-  price: number
-  quantity: number
+  earlyBirdPrice?: number | null
+  earlyBirdDeadline?: string | null
+  regularPrice: number
+  regularDeadline?: string | null
+  quantity: number | null
   quantitySold: number
 }
 
@@ -259,21 +260,28 @@ export function AdminDashboard({ onLogout, eventId }: AdminDashboardProps) {
                               <div className="flex-1">
                                 <p className="font-medium text-foreground">{ticket.name}</p>
                                 <p className="text-sm text-muted-foreground">
-                                  {ticket.quantitySold}/{ticket.quantity} sold
+                                  {ticket.quantitySold}/{ticket.quantity || '∞'} sold
                                 </p>
                               </div>
                               <div className="text-right">
                                 <p className="font-bold text-foreground">
-                                  {selectedEvent.currency} {ticket.price.toFixed(2)}
+                                  {selectedEvent.currency} {ticket.regularPrice.toFixed(2)}
+                                  {ticket.earlyBirdPrice && (
+                                    <span className="text-xs text-primary ml-2">
+                                      (EB: {selectedEvent.currency} {ticket.earlyBirdPrice.toFixed(2)})
+                                    </span>
+                                  )}
                                 </p>
-                                <div className="w-24 h-2 bg-border rounded-full mt-1 overflow-hidden">
-                                  <div
-                                    className="h-full bg-primary"
-                                    style={{
-                                      width: `${(ticket.quantitySold / ticket.quantity) * 100}%`,
-                                    }}
-                                  ></div>
-                                </div>
+                                {ticket.quantity && (
+                                  <div className="w-24 h-2 bg-border rounded-full mt-1 overflow-hidden ml-auto">
+                                    <div
+                                      className="h-full bg-primary"
+                                      style={{
+                                        width: `${(ticket.quantitySold / ticket.quantity) * 100}%`,
+                                      }}
+                                    ></div>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           ))}

@@ -13,8 +13,12 @@ import { toast } from 'sonner'
 
 interface TicketType {
   name: string
-  price: number
-  quantity: number
+  description: string
+  earlyBirdPrice: string
+  earlyBirdDeadline: string
+  regularPrice: string
+  regularDeadline: string
+  quantity: string
 }
 
 const TICKET_TYPES = ['VIP', 'VVIP', 'Regular', 'OnSite', 'Remote', 'Table of 5']
@@ -63,12 +67,12 @@ export default function CreateEventPage() {
     description: '',
     eventDate: '',
     location: '',
-    earlyBirdPrice: '',
-    regularPrice: '',
-    earlyBirdDeadline: '',
     currency: 'USD',
     maxAttendees: '500',
     flyerUrl: '',
+    bankName: '',
+    accountNumber: '',
+    accountName: '',
   })
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -103,20 +107,20 @@ export default function CreateEventPage() {
         ...selectedTicketTypes,
         {
           name: typeName,
-          price: 0,
-          quantity: 100,
+          description: `${typeName} ticket type`,
+          earlyBirdPrice: '',
+          earlyBirdDeadline: '',
+          regularPrice: '0',
+          regularDeadline: '',
+          quantity: '',
         },
       ])
     }
   }
 
-  const updateTicketType = (index: number, field: string, value: string | number) => {
+  const updateTicketType = (index: number, field: keyof TicketType, value: string) => {
     const updated = [...selectedTicketTypes]
-    if (field === 'price' || field === 'quantity') {
-      updated[index] = { ...updated[index], [field]: Number(value) }
-    } else {
-      updated[index] = { ...updated[index], [field]: value }
-    }
+    updated[index] = { ...updated[index], [field]: value }
     setSelectedTicketTypes(updated)
   }
 
@@ -136,14 +140,15 @@ export default function CreateEventPage() {
         },
         body: JSON.stringify({
           ...formData,
-          earlyBirdPrice: Number(formData.earlyBirdPrice),
-          regularPrice: Number(formData.regularPrice),
           maxAttendees: Number(formData.maxAttendees),
           ticketTypes: selectedTicketTypes.map((t) => ({
             name: t.name,
-            price: t.price,
-            quantity: t.quantity,
-            description: `${t.name} ticket type`,
+            description: t.description,
+            earlyBirdPrice: t.earlyBirdPrice ? Number(t.earlyBirdPrice) : null,
+            earlyBirdDeadline: t.earlyBirdDeadline || null,
+            regularPrice: Number(t.regularPrice),
+            regularDeadline: t.regularDeadline || null,
+            quantity: t.quantity ? Number(t.quantity) : null,
           })),
         }),
       })
@@ -290,7 +295,7 @@ export default function CreateEventPage() {
                 </div>
                 <div>
                   <Label htmlFor="maxAttendees" className="text-foreground">
-                    Max Attendees
+                    Total Ticket Number (Max Attendees)
                   </Label>
                   <Input
                     id="maxAttendees"
@@ -301,13 +306,82 @@ export default function CreateEventPage() {
                     className="mt-1 bg-background border-border text-foreground"
                   />
                 </div>
+                <div>
+                  <Label htmlFor="currency" className="text-foreground">
+                    Currency *
+                  </Label>
+                  <select
+                    id="currency"
+                    name="currency"
+                    value={formData.currency}
+                    onChange={handleInputChange}
+                    className="mt-1 w-full px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    {CURRENCIES.map((curr) => (
+                      <option key={curr} value={curr}>
+                        {curr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Payment Details */}
+          <Card className="bg-card border-border">
+            <CardHeader>
+              <CardTitle>Payment Details</CardTitle>
+              <CardDescription>Add bank details for ticket payments</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <Label htmlFor="bankName" className="text-foreground">
+                    Bank Name
+                  </Label>
+                  <Input
+                    id="bankName"
+                    name="bankName"
+                    placeholder="e.g., First Bank"
+                    value={formData.bankName}
+                    onChange={handleInputChange}
+                    className="mt-1 bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="accountNumber" className="text-foreground">
+                    Account Number
+                  </Label>
+                  <Input
+                    id="accountNumber"
+                    name="accountNumber"
+                    placeholder="e.g., 1234567890"
+                    value={formData.accountNumber}
+                    onChange={handleInputChange}
+                    className="mt-1 bg-background border-border text-foreground"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="accountName" className="text-foreground">
+                    Account Name
+                  </Label>
+                  <Input
+                    id="accountName"
+                    name="accountName"
+                    placeholder="e.g., John Doe"
+                    value={formData.accountName}
+                    onChange={handleInputChange}
+                    className="mt-1 bg-background border-border text-foreground"
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
 
 
 
-          {/* Event Flyer/Image */}
+          {/* Flyer/Image */}
           <Card className="bg-card border-border">
             <CardHeader>
               <CardTitle>Event Flyer</CardTitle>
@@ -357,83 +431,6 @@ export default function CreateEventPage() {
             </CardContent>
           </Card>
 
-          {/* Pricing */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle>Pricing & Currency</CardTitle>
-              <CardDescription>Set early bird and regular prices</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="currency" className="text-foreground">
-                    Currency *
-                  </Label>
-                  <select
-                    id="currency"
-                    name="currency"
-                    value={formData.currency}
-                    onChange={handleInputChange}
-                    className="mt-1 w-full px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                  >
-                    {CURRENCIES.map((curr) => (
-                      <option key={curr} value={curr}>
-                        {curr}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label htmlFor="earlyBirdPrice" className="text-foreground">
-                    Early Bird Price *
-                  </Label>
-                  <Input
-                    id="earlyBirdPrice"
-                    name="earlyBirdPrice"
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={formData.earlyBirdPrice}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="regularPrice" className="text-foreground">
-                    Regular Price *
-                  </Label>
-                  <Input
-                    id="regularPrice"
-                    name="regularPrice"
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={formData.regularPrice}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="earlyBirdDeadline" className="text-foreground">
-                  Early Bird Deadline *
-                </Label>
-                <Input
-                  id="earlyBirdDeadline"
-                  name="earlyBirdDeadline"
-                  type="datetime-local"
-                  value={formData.earlyBirdDeadline}
-                  onChange={handleInputChange}
-                  required
-                  className="mt-1 bg-background border-border text-foreground"
-                />
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Ticket Types */}
           <Card className="bg-card border-border">
             <CardHeader>
@@ -479,30 +476,86 @@ export default function CreateEventPage() {
                           <X className="h-4 w-4" />
                         </Button>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label className="text-sm text-muted-foreground">
-                            Price ({formData.currency})
+                            Early Bird Price ({formData.currency})
                           </Label>
                           <Input
                             type="number"
                             step="0.01"
-                            value={ticket.price}
+                            placeholder="Optional"
+                            value={ticket.earlyBirdPrice}
                             onChange={(e) =>
-                              updateTicketType(index, 'price', e.target.value)
+                              updateTicketType(index, 'earlyBirdPrice', e.target.value)
                             }
                             className="mt-1 bg-background border-border text-foreground"
                           />
                         </div>
                         <div>
                           <Label className="text-sm text-muted-foreground">
-                            Quantity Available
+                            Early Bird Deadline
+                          </Label>
+                          <Input
+                            type="datetime-local"
+                            value={ticket.earlyBirdDeadline}
+                            onChange={(e) =>
+                              updateTicketType(index, 'earlyBirdDeadline', e.target.value)
+                            }
+                            className="mt-1 bg-background border-border text-foreground"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-sm text-muted-foreground">
+                            Regular Price * ({formData.currency})
                           </Label>
                           <Input
                             type="number"
+                            step="0.01"
+                            value={ticket.regularPrice}
+                            onChange={(e) =>
+                              updateTicketType(index, 'regularPrice', e.target.value)
+                            }
+                            required
+                            className="mt-1 bg-background border-border text-foreground"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-sm text-muted-foreground">
+                            Regular Deadline
+                          </Label>
+                          <Input
+                            type="datetime-local"
+                            value={ticket.regularDeadline}
+                            onChange={(e) =>
+                              updateTicketType(index, 'regularDeadline', e.target.value)
+                            }
+                            className="mt-1 bg-background border-border text-foreground"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-sm text-muted-foreground">
+                            Quantity Available (Optional)
+                          </Label>
+                          <Input
+                            type="number"
+                            placeholder="Unlimited if empty"
                             value={ticket.quantity}
                             onChange={(e) =>
                               updateTicketType(index, 'quantity', e.target.value)
+                            }
+                            className="mt-1 bg-background border-border text-foreground"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-sm text-muted-foreground">
+                            Description
+                          </Label>
+                          <Input
+                            placeholder="Brief description"
+                            value={ticket.description}
+                            onChange={(e) =>
+                              updateTicketType(index, 'description', e.target.value)
                             }
                             className="mt-1 bg-background border-border text-foreground"
                           />
