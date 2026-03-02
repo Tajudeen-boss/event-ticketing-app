@@ -197,10 +197,7 @@ export default function EventDetailPage({
     )
   }
 
-  if (!formData.firstName || !formData.lastName || !formData.email) {
-    toast.error('Please fill in all required fields.')
-    return
-  }
+
 
   const selectedTicket = event.ticketTypes.find(t => t.id === selectedTicketTypeId)
   const currentPrice = selectedTicket ? getTicketPrice(selectedTicket) : 0
