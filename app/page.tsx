@@ -119,7 +119,6 @@ export default function HomePage() {
         ) : events.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {events.map((event) => (
-              <Link key={event.id} href={`/event/${event.id}`}>
                 <Card className="bg-card border-border hover:border-primary hover:shadow-lg transition-all duration-300 h-full">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">
@@ -206,12 +205,13 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <Button className="w-full mt-4" size="sm">
-                      Get Tickets
+                    <Button asChild className="w-full mt-4" size="sm">
+                      <Link href={`/event/${event.id}`}>
+                        Get Tickets
+                      </Link>
                     </Button>
                   </CardContent>
                 </Card>
-              </Link>
             ))}
           </div>
         ) : (

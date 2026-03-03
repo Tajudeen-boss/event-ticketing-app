@@ -15,9 +15,9 @@ export function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 font-bold text-base sm:text-lg flex-shrink-0">
           <div className="w-7 h-7 sm:w-8 sm:h-8 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
-            <span className="text-primary-foreground text-xs sm:text-sm font-bold">ET</span>
+            <span className="text-primary-foreground text-xs sm:text-sm font-bold">ST</span>
           </div>
-          <span className="text-foreground hidden xs:inline">ScanTix</span>
+          <span className="text-foreground">ScanTix</span>
         </Link>
 
         {/* Navigation Links - Hidden on small screens */}
