@@ -374,43 +374,91 @@ export default function EventDetailPage({
                     <Label className="text-foreground">Select Ticket Type</Label>
                     <div className="space-y-2">
                       {event.ticketTypes.map((ticket) => {
-                        const price = getTicketPrice(ticket)
-                        const isTicketEarlyBird = ticket.earlyBirdDeadline && new Date() < new Date(ticket.earlyBirdDeadline)
-                        const isSoldOut = ticket.quantity !== null && ticket.quantitySold >= ticket.quantity
+                        const hasEarlyBird =
+                          ticket.earlyBirdPrice &&
+                          ticket.earlyBirdDeadline
+
+                        const isEarlyBirdActive =
+                          hasEarlyBird &&
+                          new Date() < new Date(ticket.earlyBirdDeadline!)
+
+                        const currentPrice = isEarlyBirdActive
+                          ? ticket.earlyBirdPrice!
+                          : ticket.regularPrice
+
+                        const formattedDeadline = hasEarlyBird
+                          ? new Date(ticket.earlyBirdDeadline!).toLocaleDateString()
+                          : null
+
+                        const isSoldOut =
+                          ticket.quantity !== null &&
+                          ticket.quantitySold >= ticket.quantity
+
+                        const ticketsLeft =
+                          ticket.quantity !== null
+                            ? ticket.quantity - ticket.quantitySold
+                            : null
 
                         return (
                           <div
                             key={ticket.id}
-                            className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer transition-colors ${
-                              selectedTicketTypeId === ticket.id
-                                ? 'border-primary bg-primary/5'
-                                : 'border-border hover:bg-muted'
-                            } ${isSoldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            onClick={() => !isSoldOut && setSelectedTicketTypeId(ticket.id)}
+                            className={`flex items-start justify-between rounded-lg border p-4 transition ${isSoldOut
+                                ? "opacity-60 cursor-not-allowed"
+                                : "hover:border-primary"
+                              }`}
                           >
-                            <div className="flex flex-col">
+                            {/* LEFT SIDE */}
+                            <div className="flex flex-col gap-1">
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-foreground">{ticket.name}</span>
-                                {isTicketEarlyBird && (
-                                  <Badge className="bg-primary text-primary-foreground text-[10px] h-4">
+                                <span className="font-semibold text-foreground">
+                                  {ticket.name}
+                                </span>
+
+                                {isEarlyBirdActive && (
+                                  <Badge className="bg-primary text-primary-foreground text-[10px] h-5 px-2">
                                     Early Bird
                                   </Badge>
                                 )}
+
+                                {isSoldOut && (
+                                  <Badge variant="destructive" className="text-[10px] h-5 px-2">
+                                    Sold Out
+                                  </Badge>
+                                )}
                               </div>
-                              {ticket.description && (
-                                <span className="text-xs text-muted-foreground">{ticket.description}</span>
+
+                              {/* Deadline */}
+                              {isEarlyBirdActive && (
+                                <span className="text-xs text-primary">
+                                  Ends {formattedDeadline}
+                                </span>
                               )}
-                              {ticket.quantity !== null && (
-                                <span className="text-[10px] text-muted-foreground">
-                                  {ticket.quantity - ticket.quantitySold} tickets left
+
+                              {/* Regular Price (struck through if early bird active) */}
+                              {isEarlyBirdActive && (
+                                <span className="text-xs text-muted-foreground line-through">
+                                  {event.currency} {ticket.regularPrice.toFixed(2)}
+                                </span>
+                              )}
+
+                              {/* Remaining tickets */}
+                              {ticketsLeft !== null && !isSoldOut && (
+                                <span className="text-xs text-muted-foreground">
+                                  {ticketsLeft} tickets left
                                 </span>
                               )}
                             </div>
+
+                            {/* RIGHT SIDE (Primary Price) */}
                             <div className="text-right">
-                              <p className="font-bold text-foreground">
-                                {event.currency} {price.toFixed(2)}
+                              <p
+                                className={`text-lg font-bold ${isEarlyBirdActive
+                                    ? "text-primary"
+                                    : "text-foreground"
+                                  }`}
+                              >
+                                {event.currency} {currentPrice.toFixed(2)}
                               </p>
-                              {isSoldOut && <p className="text-[10px] text-destructive uppercase">Sold Out</p>}
                             </div>
                           </div>
                         )

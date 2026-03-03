@@ -7,6 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Calendar, MapPin, Users, Ticket } from 'lucide-react'
 
+interface TicketType {
+  id: string
+  name: string
+  earlyBirdPrice?: number | null
+  earlyBirdDeadline?: string | null
+  regularPrice: number
+  currentPrice: number
+  isEarlyBirdActive: boolean
+}
+
 interface Event {
   id: string
   name: string
@@ -15,7 +25,7 @@ interface Event {
   location: string
   currency: string
   maxAttendees: number
-  ticketPrice: number
+  ticketTypes: TicketType[]
 }
 
 export default function HomePage() {
@@ -128,38 +138,63 @@ export default function HomePage() {
                     <p className="text-sm text-muted-foreground line-clamp-2">
                       {event.description || 'Amazing event with multiple ticket options'}
                     </p>
-                    
+
                     <div className="space-y-3 border-t border-border pt-4">
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Calendar className="h-4 w-4" />
-                          Event Date
-                        </div>
-                        <span className="text-foreground font-medium text-xs">
-                          {formatDate(event.eventDate)}
-                        </span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Ticket className="h-4 w-4" />
-                          Early Bird
-                        </div>
-                        <span className="text-primary font-bold">
-                          {event.currency} {event.ticketPrice.toFixed(2)}
-                        </span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Ticket className="h-4 w-4" />
-                          Regular
-                        </div>
-                        <span className="text-foreground">
-                          {event.currency} {event.ticketPrice.toFixed(2)}
-                        </span>
-                      </div>
-                      
+                      {event.ticketTypes.map(ticket => {
+                        const hasEarlyBird =
+                          ticket.earlyBirdPrice &&
+                          ticket.earlyBirdDeadline
+
+                        const formattedDeadline = hasEarlyBird
+                          ? new Date(ticket.earlyBirdDeadline!).toLocaleDateString()
+                          : null
+
+                        return (
+                          <div
+                            key={ticket.id}
+                            className="flex items-start justify-between border-t border-border pt-4 first:border-t-0 first:pt-0"
+                          >
+                            {/* Left Side */}
+                            <div className="flex flex-col gap-1">
+                              <div className="flex items-center gap-2 text-foreground font-medium">
+                                <Ticket className="h-4 w-4 text-muted-foreground" />
+                                {ticket.name}
+                              </div>
+
+                              {/* Early Bird Info */}
+                              {hasEarlyBird && ticket.isEarlyBirdActive && (
+                                <span className="text-xs text-primary font-medium">
+                                  Early Bird · Ends {formattedDeadline}
+                                </span>
+                              )}
+
+                              {/* Regular Price (secondary info) */}
+                              {hasEarlyBird && ticket.isEarlyBirdActive && (
+                                <span className="text-xs text-muted-foreground line-through">
+                                  {event.currency} {ticket.regularPrice.toFixed(2)}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Right Side (Current Price) */}
+                            <div className="text-right">
+                              <p
+                                className={`text-sm font-semibold ${ticket.isEarlyBirdActive ? "text-primary" : "text-foreground"
+                                  }`}
+                              >
+                                {event.currency} {ticket.currentPrice.toFixed(2)}
+                              </p>
+
+                              {!ticket.isEarlyBirdActive && hasEarlyBird && (
+                                <span className="text-xs text-muted-foreground">
+                                  Early Bird ended
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+
                       <div className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-2 text-muted-foreground">
                           <Users className="h-4 w-4" />
