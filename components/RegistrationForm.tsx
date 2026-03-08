@@ -23,7 +23,7 @@ type RegistrationData = z.infer<typeof registrationSchema>
 interface RegistrationFormProps {
   eventId: string
   eventName: string
-  onSuccess: (attendeeId: string) => void
+  onSuccess: (data: RegistrationData) => void
 }
 
 export function RegistrationForm({ eventId, eventName, onSuccess }: RegistrationFormProps) {
@@ -47,18 +47,19 @@ export function RegistrationForm({ eventId, eventName, onSuccess }: Registration
         body: JSON.stringify({
           ...data,
           eventId,
+          checkOnly: true,
         }),
       })
 
       const result = await response.json()
 
       if (!response.ok) {
-        toast.error(result.error || 'Registration failed')
+        toast.error(result.error || 'Registration validation failed')
         return
       }
 
-      toast.success('Registration successful! Proceeding to payment...')
-      onSuccess(result.attendeeId)
+      toast.success('Validation successful! Proceeding to payment...')
+      onSuccess(data)
     } catch (error) {
       console.error('Registration error:', error)
       toast.error('An error occurred during registration')

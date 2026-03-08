@@ -66,6 +66,7 @@ export async function GET() {
         location: event.location,
         currency: event.currency,
         maxAttendees: event.maxAttendees,
+        organizerId: event.organizerId,
         ticketTypes,
       };
     });

@@ -6,11 +6,24 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File;
-    const attendeeId = formData.get("attendeeId") as string;
+    const registrationDataStr = formData.get("registrationData") as string;
+    const eventId = formData.get("eventId") as string;
+    const ticketType = (formData.get("ticketType") as string) || "Regular";
 
-    if (!file || !attendeeId) {
+    if (!file || !registrationDataStr || !eventId) {
       return NextResponse.json(
-        { error: "Missing file or attendeeId" },
+        { error: "Missing file, registration data, or eventId" },
+        { status: 400 }
+      );
+    }
+
+    const registrationData = JSON.parse(registrationDataStr);
+    const { email, firstName, lastName, phoneNumber } = registrationData;
+
+    // Validate registration fields
+    if (!email || !firstName || !lastName || !phoneNumber) {
+      return NextResponse.json(
+        { error: "Missing registration details" },
         { status: 400 }
       );
     }
@@ -32,16 +45,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if attendee exists
-    const attendee = await db.attendee.findUnique({
-      where: { id: attendeeId },
+    // Check if attendee already registered
+    const existingAttendee = await db.attendee.findUnique({
+      where: {
+        eventId_email: {
+          eventId,
+          email,
+        },
+      },
     });
 
-    if (!attendee) {
+    if (existingAttendee) {
       return NextResponse.json(
-        { error: "Attendee not found" },
-        { status: 404 }
+        { error: "Email already registered for this event" },
+        { status: 400 }
       );
+    }
+
+    // Check if event exists and has capacity
+    const event = await db.event.findUnique({
+      where: { id: eventId },
+      include: {
+        _count: {
+          select: {
+            attendees: true,
+          },
+        },
+      },
+    });
+
+    if (!event) {
+      return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    }
+
+    if (event._count.attendees >= event.maxAttendees) {
+      return NextResponse.json({ error: "Event is full" }, { status: 400 });
     }
 
     // Convert file to buffer
@@ -64,28 +102,34 @@ export async function POST(request: NextRequest) {
         .end(buffer);
     });
 
-    // Save URL in database
-    await db.attendee.update({
-      where: { id: attendeeId },
+    // Create attendee and save URL in database in one go
+    const attendee = await db.attendee.create({
       data: {
+        email,
+        firstName,
+        lastName,
+        phoneNumber,
+        eventId,
+        ticketType,
         receiptUrl: uploadResult.secure_url,
         receiptFileName: uploadResult.public_id,
+        status: "PENDING",
       },
     });
 
     return NextResponse.json(
       {
         success: true,
-        message:
-          "Receipt uploaded successfully. Awaiting admin verification.",
+        message: "Registration successful! Awaiting payment verification.",
+        attendeeId: attendee.id,
         receiptUrl: uploadResult.secure_url,
       },
-      { status: 200 }
+      { status: 201 }
     );
   } catch (error) {
     console.error("[upload-receipt] error:", error);
     return NextResponse.json(
-      { error: "Failed to upload receipt" },
+      { error: "Failed to upload receipt and register" },
       { status: 500 }
     );
   }

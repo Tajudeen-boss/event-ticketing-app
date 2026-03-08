@@ -8,11 +8,12 @@ import { Upload, CheckCircle2, Loader2, X, FileUp } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 interface ReceiptUploadProps {
-  attendeeId: string
+  registrationData: any
+  eventId: string
   onSuccess: () => void
 }
 
-export function ReceiptUpload({ attendeeId, onSuccess }: ReceiptUploadProps) {
+export function ReceiptUpload({ registrationData, eventId, onSuccess }: ReceiptUploadProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [uploadedFile, setUploadedFile] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -38,7 +39,8 @@ export function ReceiptUpload({ attendeeId, onSuccess }: ReceiptUploadProps) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('attendeeId', attendeeId)
+      formData.append('registrationData', JSON.stringify(registrationData))
+      formData.append('eventId', eventId)
 
       const response = await fetch('/api/upload-receipt', {
         method: 'POST',
@@ -48,12 +50,12 @@ export function ReceiptUpload({ attendeeId, onSuccess }: ReceiptUploadProps) {
       const result = await response.json()
 
       if (!response.ok) {
-        toast.error(result.error || 'Upload failed')
+        toast.error(result.error || 'Upload and registration failed')
         return
       }
 
       setUploadedFile(file.name)
-      toast.success('Receipt uploaded successfully!')
+      toast.success('Registration and receipt upload successful!')
       onSuccess()
     } catch (error) {
       console.error('Upload error:', error)
