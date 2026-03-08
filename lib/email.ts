@@ -1,14 +1,14 @@
-import { Resend } from 'resend'
+import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export interface SendTicketEmailParams {
-  attendeeEmail: string
-  attendeeName: string
-  eventName: string
-  eventDate: Date
-  ticketCode: string
-  qrCode: string
+  attendeeEmail: string;
+  attendeeName: string;
+  eventName: string;
+  eventDate: Date;
+  ticketCode: string;
+  qrCode: string;
 }
 
 export async function sendTicketEmail({
@@ -20,14 +20,14 @@ export async function sendTicketEmail({
   qrCode,
 }: SendTicketEmailParams) {
   try {
-    const formattedDate = new Date(eventDate).toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const formattedDate = new Date(eventDate).toLocaleString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -44,7 +44,11 @@ export async function sendTicketEmail({
           </p>
           
           <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 30px;">
-            <img src="${qrCode}" alt="QR Code" style="width: 250px; height: 250px; border-radius: 8px;" />
+            <img 
+  src="${qrCode}" 
+  alt="Event Ticket QR Code"
+  style="width:250px;height:250px;border-radius:8px;display:block;margin:auto;"
+/>
           </div>
           
           <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 2px solid #667eea;">
@@ -74,7 +78,7 @@ export async function sendTicketEmail({
           
           <p style="font-size: 14px; color: #666; margin: 15px 0 0 0;">
             Best regards,<br>
-            <strong>Event Team</strong>
+            <strong>ScanTix Team</strong>
           </p>
         </div>
         
@@ -82,19 +86,19 @@ export async function sendTicketEmail({
           <p style="margin: 0;">© 2024 Event Ticketing System. All rights reserved.</p>
         </div>
       </div>
-    `
+    `;
 
     const response = await resend.emails.send({
-      from: 'tajudeenabdullah026@invotrk.com',
+      from: "tajudeenabdullah026@invotrk.com",
       to: attendeeEmail,
       subject: `Your Ticket for ${eventName} is Ready!`,
       html,
-    })
+    });
 
-    return response
+    return response;
   } catch (error) {
-    console.error('Failed to send email:', error)
-    throw error
+    console.error("Failed to send email:", error);
+    throw error;
   }
 }
 
@@ -102,7 +106,7 @@ export async function sendRejectionEmail(
   attendeeEmail: string,
   attendeeName: string,
   eventName: string,
-  reason?: string
+  reason?: string,
 ) {
   try {
     const html = `
@@ -118,19 +122,23 @@ export async function sendRejectionEmail(
             We are unable to verify your payment for <strong>${eventName}</strong>.
           </p>
           
-          ${reason ? `<div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
+          ${
+            reason
+              ? `<div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
             <p style="margin: 0; font-size: 14px; color: #92400e;">
               <strong>Reason:</strong> ${reason}
             </p>
-          </div>` : ''}
+          </div>`
+              : ""
+          }
           
           <p style="font-size: 14px; color: #666; margin-bottom: 20px;">
-            Please contact us at comshiosun@gmail.com to resolve this issue and complete your registration.
+            Please contact us at support@example.com to resolve this issue and complete your registration.
           </p>
           
           <p style="font-size: 14px; color: #666;">
             Best regards,<br>
-            <strong>Event Team</strong>
+            <strong>ScanTix Team</strong>
           </p>
         </div>
         
@@ -138,18 +146,18 @@ export async function sendRejectionEmail(
           <p style="margin: 0;">© 2024 Event Ticketing System. All rights reserved.</p>
         </div>
       </div>
-    `
+    `;
 
     const response = await resend.emails.send({
-      from: 'tajudeenabdullah026@invotrk.com',
+      from: "tajudeenabdullah026@invotrk.com",
       to: attendeeEmail,
       subject: `Payment Verification - ${eventName}`,
       html,
-    })
+    });
 
-    return response
+    return response;
   } catch (error) {
-    console.error('Failed to send rejection email:', error)
-    throw error
+    console.error("Failed to send rejection email:", error);
+    throw error;
   }
 }

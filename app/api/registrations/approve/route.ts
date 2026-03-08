@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
-import { generateQRCodeDataUrl } from "@/lib/qr";
+import { generateQRCodeUrl } from "@/lib/qr";
 import { sendTicketEmail } from "@/lib/email";
 import { z } from "zod";
 import crypto from "crypto";
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       timestamp: Date.now(),
     };
 
-    const qrCodeDataUrl = await generateQRCodeDataUrl(qrData);
+    const qrCodeDataUrl = await generateQRCodeUrl(qrData);
 
     const updatedAttendee = await db.attendee.update({
       where: { id: attendeeId },
