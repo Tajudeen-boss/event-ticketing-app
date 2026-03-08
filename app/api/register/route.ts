@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { email, firstName, lastName, phoneNumber, eventId } = body
+    const { email, firstName, lastName, phoneNumber, eventId, checkOnly } = body
 
     if (!email || !firstName || !lastName || !phoneNumber || !eventId) {
       return NextResponse.json(
@@ -55,6 +55,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Event is full' },
         { status: 400 }
+      )
+    }
+
+    if (checkOnly) {
+      return NextResponse.json(
+        {
+          success: true,
+          message: 'Validation successful. Proceed to payment.',
+        },
+        { status: 200 }
       )
     }
 

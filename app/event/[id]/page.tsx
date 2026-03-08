@@ -121,39 +121,30 @@ export default function EventDetailPage({
     }
 
     try {
-      const response = await fetch('/api/orders', {
+      // Validate registration and check for existing email
+      const response = await fetch('/api/register', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventId: event?.id,
+          email: formData.email,
           firstName: formData.firstName,
           lastName: formData.lastName,
-          attendeeEmail: formData.email,
-          attendeePhone: formData.phone,
-          selectedTickets: { [selectedTicket.id]: 1 }, // Fixed 1 ticket per email
-          totalPrice: getTicketPrice(selectedTicket),
-          currency: event?.currency,
+          phoneNumber: formData.phone,
+          eventId: event?.id,
+          checkOnly: true,
         }),
       })
 
       if (response.ok) {
-        const orderData = await response.json()
-        // Use the attendee ID returned in the order response
-        if (orderData.attendeeId) {
-          setCreatedAttendeeId(orderData.attendeeId)
-          setCurrentStep('receipt')
-        } else {
-          toast.error('Registration created but failed to proceed to payment. Please contact support.')
-        }
+        setCreatedAttendeeId('pending') // Temporary ID to show step 2
+        setCurrentStep('receipt')
       } else {
         const errorData = await response.json()
-        toast.error(errorData.error || 'Failed to create registration')
+        toast.error(errorData.error || 'Validation failed. Please check your details.')
       }
     } catch (error) {
-      console.error('Error creating registration:', error)
-      toast.error('Error during registration')
+      console.error('Error validating registration:', error)
+      toast.error('Error during registration validation')
     } finally {
       setIsSubmitting(false)
     }
@@ -162,7 +153,7 @@ export default function EventDetailPage({
   const handlePaymentSuccess = () => {
     setSuccessMessage('Your registration is complete! We will send you a confirmation email shortly.')
     setCurrentStep('success')
-    toast.success('Receipt uploaded successfully! Confirmation email coming soon.')
+    toast.success('Registration and receipt upload successful!')
   }
 
   if (loading) {
@@ -453,19 +444,19 @@ export default function EventDetailPage({
                     <div className="bg-muted p-4 rounded-lg space-y-3">
                       <h3 className="font-semibold text-foreground text-sm uppercase tracking-wider">Bank Payment Details</h3>
                       <div className="grid grid-cols-1 gap-1">
-                        <div className="flex justify-between text-sm">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-sm gap-1 sm:gap-0">
                           <span className="text-muted-foreground">Bank Name:</span>
                           <span className="font-medium text-foreground">{event.bankName}</span>
                         </div>
-                        <div className="flex justify-between text-sm">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-sm gap-1 sm:gap-0">
                           <span className="text-muted-foreground">Account Number:</span>
                           <span className="font-medium text-foreground">{event.accountNumber}</span>
                         </div>
-                        <div className="flex justify-between text-sm">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-sm gap-1 sm:gap-0">
                           <span className="text-muted-foreground">Account Name:</span>
                           <span className="font-medium text-foreground">{event.accountName}</span>
                         </div>
-                        <div className="flex justify-between text-sm pt-2 border-t border-border mt-2">
+                        <div className="flex flex-col sm:flex-row sm:justify-between text-sm pt-2 border-t border-border mt-2 gap-1 sm:gap-0">
                           <span className="text-muted-foreground">Amount to Pay:</span>
                           <span className="font-bold text-primary">{event.currency} {currentPrice.toFixed(2)}</span>
                         </div>
@@ -474,7 +465,14 @@ export default function EventDetailPage({
                   )}
                   {createdAttendeeId && (
                     <ReceiptUpload
-                      attendeeId={createdAttendeeId}
+                      registrationData={{
+                        email: formData.email,
+                        firstName: formData.firstName,
+                        lastName: formData.lastName,
+                        phoneNumber: formData.phone,
+                        ticketType: selectedTicket?.name || 'Regular'
+                      }}
+                      eventId={event.id}
                       onSuccess={handlePaymentSuccess}
                     />
                   )}

@@ -12,16 +12,26 @@ type RegistrationStep = 'event-selection' | 'registration' | 'payment'
 
 export default function RegisterPage() {
   const [step, setStep] = useState<RegistrationStep>('event-selection')
-  const [selectedEvent, setSelectedEvent] = useState<{ id: string; name: string } | null>(null)
-  const [attendeeId, setAttendeeId] = useState<string | null>(null)
+  const [selectedEvent, setSelectedEvent] = useState<any | null>(null)
+  const [registrationData, setRegistrationData] = useState<any | null>(null)
 
   const handleEventSelected = (eventId: string, eventName: string) => {
-    setSelectedEvent({ id: eventId, name: eventName })
-    setStep('registration')
+    // Fetch full event details
+    fetch(`/api/events/${eventId}`)
+      .then(res => res.json())
+      .then(data => {
+        setSelectedEvent(data)
+        setStep('registration')
+      })
+      .catch(err => {
+        console.error('Failed to fetch event details:', err)
+        setSelectedEvent({ id: eventId, name: eventName })
+        setStep('registration')
+      })
   }
 
-  const handleRegistrationSuccess = (newAttendeeId: string) => {
-    setAttendeeId(newAttendeeId)
+  const handleRegistrationSuccess = (data: any) => {
+    setRegistrationData(data)
     setStep('payment')
   }
 
@@ -29,7 +39,7 @@ export default function RegisterPage() {
     // Reset form
     setStep('event-selection')
     setSelectedEvent(null)
-    setAttendeeId(null)
+    setRegistrationData(null)
   }
 
   return (
@@ -76,12 +86,35 @@ export default function RegisterPage() {
             </div>
           )}
 
-          {step === 'payment' && attendeeId && (
+          {step === 'payment' && registrationData && selectedEvent && (
             <div>
               <h2 className="text-2xl font-semibold mb-4">Payment Verification</h2>
               <div className="space-y-6">
+                {selectedEvent.bankName && (
+                  <Card className="bg-muted/50 border-none shadow-none">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-semibold uppercase tracking-wider">Bank Payment Details</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Bank Name:</span>
+                        <span className="font-medium">{selectedEvent.bankName}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Account Number:</span>
+                        <span className="font-medium">{selectedEvent.accountNumber}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Account Name:</span>
+                        <span className="font-medium">{selectedEvent.accountName}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
                 <ReceiptUpload
-                  attendeeId={attendeeId}
+                  registrationData={registrationData}
+                  eventId={selectedEvent.id}
                   onSuccess={handlePaymentSuccess}
                 />
                 
