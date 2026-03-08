@@ -125,7 +125,7 @@ export async function sendRejectionEmail(
           </div>` : ''}
           
           <p style="font-size: 14px; color: #666; margin-bottom: 20px;">
-            Please contact us at support@example.com to resolve this issue and complete your registration.
+            Please contact us at comshiosun@gmail.com to resolve this issue and complete your registration.
           </p>
           
           <p style="font-size: 14px; color: #666;">
