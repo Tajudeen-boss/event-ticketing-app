@@ -119,7 +119,7 @@ export default function HomePage() {
         ) : events.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {events.map((event) => (
-                <Card className="bg-card border-border hover:border-primary hover:shadow-lg transition-all duration-300 h-full">
+                <Card key={event.id} className="bg-card border-border hover:border-primary hover:shadow-lg transition-all duration-300 h-full">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
