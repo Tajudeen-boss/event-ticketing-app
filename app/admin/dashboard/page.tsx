@@ -28,6 +28,7 @@ interface Attendee {
   lastName: string
   ticketType: string
   receiptUrl?: string
+  receiptFileName?: string
   qrCodeUrl?: string
   status: 'PENDING' | 'APPROVED' | 'REJECTED'
   checkedIn: boolean
@@ -404,7 +405,7 @@ function AdminDashboardContent() {
                           {attendee.receiptUrl && (
                             <PaymentModal
                               receiptUrl={attendee.receiptUrl}
-                              fileName={`${attendee.firstName}-${attendee.lastName}-receipt`}
+                              fileName={attendee.receiptFileName || `${attendee.firstName}-${attendee.lastName}-receipt`}
                               attendeeName={`${attendee.firstName} ${attendee.lastName}`}
                             />
                           )}
