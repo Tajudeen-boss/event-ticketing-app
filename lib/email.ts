@@ -29,22 +29,7 @@ export async function sendTicketEmail({
       minute: "2-digit",
     });
 
-    const generateCalendarUrl = (eventName: string, formattedDate: string) => {
-  // Parse the date - adjust format as needed
-  const eventDate = new Date(formattedDate);
-  const startDate = eventDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const endDate = new Date(eventDate.getTime() + 2 * 60 * 60 * 1000).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  
-  return {
-    google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventName)}&dates=${startDate}/${endDate}&details=${encodeURIComponent('Your ticket code: ' + ticketCode)}`,
-    ics: `data:text/calendar;charset=utf8,BEGIN:VCALENDAR%0AVERSION:2.0%0ABEGIN:VEVENT%0ADTSTART:${startDate}%0ADTEND:${endDate}%0ASUMMARY:${encodeURIComponent(eventName)}%0ADESCRIPTION:Ticket Code: ${ticketCode}%0AEND:VEVENT%0AEND:VCALENDAR`
-  };
-};
-
-const calendarUrls = generateCalendarUrl(eventName, formattedDate);
-const whatsappGroupLink = "https://chat.whatsapp.com/F3MGIRl2hjd1DrqecKUK6L?mode=gi_t";
-
-const html = `
+    const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
           <h1 style="margin: 0; font-size: 28px;">Your Ticket is Ready!</h1>
@@ -60,10 +45,10 @@ const html = `
           
           <div style="background: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 30px;">
             <img 
-              src="${qrCode}" 
-              alt="Event Ticket QR Code"
-              style="width:250px;height:250px;border-radius:8px;display:block;margin:auto;"
-            />
+  src="${qrCode}" 
+  alt="Event Ticket QR Code"
+  style="width:250px;height:250px;border-radius:8px;display:block;margin:auto;"
+/>
           </div>
           
           <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 2px solid #667eea;">
@@ -81,39 +66,13 @@ const html = `
             </p>
           </div>
 
-          <!-- Add to Calendar Section -->
-          <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 1px solid #e5e7eb; text-align: center;">
-            <p style="margin: 0 0 15px 0; font-size: 14px; font-weight: bold; color: #333;">📅 Save the Date</p>
-            <p style="margin: 0 0 15px 0; font-size: 13px; color: #666;">Add this event to your calendar so you don't miss it!</p>
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-              <!-- Google Calendar -->
-              <a 
-                href="${calendarUrls.google}" 
-                target="_blank"
-                style="display: inline-flex; align-items: center; gap: 8px; background: #4285f4; color: white; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;"
-              >
-                <img src="https://www.gstatic.com/images/branding/product/1x/calendar_48dp.png" alt="Google Calendar" style="width: 16px; height: 16px; filter: brightness(0) invert(1);" />
-                Google Calendar
-              </a>
-              <!-- Apple / Outlook Calendar (.ics) -->
-              <a 
-                href="${calendarUrls.ics}" 
-                download="${eventName.replace(/\s+/g, '_')}.ics"
-                style="display: inline-flex; align-items: center; gap: 8px; background: #1c1c1e; color: white; text-decoration: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;"
-              >
-                📆 Apple / Outlook
-              </a>
-            </div>
-          </div>
-
-          <!-- WhatsApp Group Section -->
           <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 1px solid #bbf7d0; text-align: center;">
             <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: bold; color: #166534;">💬 Join Our WhatsApp Group</p>
             <p style="margin: 0 0 15px 0; font-size: 13px; color: #4b7c5e;">
               Stay updated with event announcements, schedule changes, and important info by joining our WhatsApp group.
             </p>
             <a 
-              href="${whatsappGroupLink}" 
+              href="https://chat.whatsapp.com/F3MGIRl2hjd1DrqecKUK6L?mode=gi_t" 
               target="_blank"
               style="display: inline-flex; align-items: center; gap: 8px; background: #25d366; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.3px;"
             >
@@ -123,7 +82,7 @@ const html = `
               Join WhatsApp Group
             </a>
           </div>
-          
+
           <div style="background: #eff6ff; padding: 20px; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 30px;">
             <p style="margin: 0; font-size: 14px; color: #1e40af;">
               <strong>Important:</strong> Please bring this QR code on the day of the event for check-in. You can show it on your phone or print it out.
