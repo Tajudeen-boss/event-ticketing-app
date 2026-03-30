@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const registrations = await db.attendee.findMany({
       where: whereClause,
       orderBy: {
-        createdAt: "desc",
+        createdAt: "asc",
       },
     });
 

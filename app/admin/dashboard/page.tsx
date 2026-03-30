@@ -201,6 +201,14 @@ function AdminDashboardContent() {
   }
 
   const filteredReg = getFilteredRegistrations()
+  const formatRegisteredTime = (dateValue: Date) =>
+    new Date(dateValue).toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   return (
     <div className="min-h-screen bg-background">
@@ -377,6 +385,9 @@ function AdminDashboardContent() {
                                 {attendee.firstName} {attendee.lastName}
                               </h4>
                               <p className="text-xs sm:text-sm text-muted-foreground truncate">{attendee.email}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Registered: {formatRegisteredTime(attendee.createdAt)}
+                              </p>
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-1 sm:gap-2 mt-2 sm:mt-3">
