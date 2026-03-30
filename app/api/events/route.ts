@@ -125,6 +125,29 @@ function normalizeTicketTypes(ticketTypes: z.infer<typeof ticketTypeSchema>[]) {
   }));
 }
 
+async function loadSerializedEventForResponse(id: string, fallbackPricingMode: "PAID" | "FREE") {
+  try {
+    const event = await db.event.findUnique({
+      where: { id },
+      select: {
+        ...sharedEventSelect,
+        pricingMode: true,
+      },
+    });
+
+    return event ? serializeEvent(event) : null;
+  } catch (error) {
+    if (!isMissingPricingModeColumn(error)) throw error;
+
+    const event = await db.event.findUnique({
+      where: { id },
+      select: sharedEventSelect,
+    });
+
+    return event ? serializeEvent({ ...event, pricingMode: fallbackPricingMode }) : null;
+  }
+}
+
 function isMissingPricingModeColumn(error: unknown) {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -291,24 +314,13 @@ export async function POST(request: NextRequest) {
             create: data.pricingMode === "PAID" ? normalizeTicketTypes(data.ticketTypes) : [],
           },
         },
-        include: {
-          ticketTypes: true,
-          admin: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-          _count: {
-            select: {
-              attendees: true,
-              orders: true,
-            },
-          },
+        select: {
+          id: true,
         },
       });
 
-      return NextResponse.json(serializeEvent(event), { status: 201 });
+      const serializedEvent = await loadSerializedEventForResponse(event.id, data.pricingMode);
+      return NextResponse.json(serializedEvent, { status: 201 });
     } catch (error) {
       if (!isMissingPricingModeColumn(error)) throw error;
 
@@ -336,24 +348,13 @@ export async function POST(request: NextRequest) {
             create: normalizeTicketTypes(data.ticketTypes),
           },
         },
-        include: {
-          ticketTypes: true,
-          admin: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-          _count: {
-            select: {
-              attendees: true,
-              orders: true,
-            },
-          },
+        select: {
+          id: true,
         },
       });
 
-      return NextResponse.json(serializeEvent({ ...event, pricingMode: "PAID" }), { status: 201 });
+      const serializedEvent = await loadSerializedEventForResponse(event.id, "PAID");
+      return NextResponse.json(serializedEvent, { status: 201 });
     }
   } catch (error) {
     console.error("[events] POST error:", error);

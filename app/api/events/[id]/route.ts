@@ -100,6 +100,29 @@ function normalizeTicketTypes(ticketTypes: z.infer<typeof ticketTypeSchema>[]) {
   }));
 }
 
+async function loadSerializedEvent(id: string, fallbackPricingMode?: "PAID" | "FREE") {
+  try {
+    const event = await db.event.findUnique({
+      where: { id },
+      select: {
+        ...eventDetailSelect,
+        pricingMode: true,
+      },
+    });
+
+    return event ? serializeEvent(event) : null;
+  } catch (error) {
+    if (!isMissingPricingModeColumn(error)) throw error;
+
+    const event = await db.event.findUnique({
+      where: { id },
+      select: eventDetailSelect,
+    });
+
+    return event ? serializeEvent({ ...event, pricingMode: fallbackPricingMode ?? "PAID" }) : null;
+  }
+}
+
 function isMissingPricingModeColumn(error: unknown) {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -144,6 +167,10 @@ const eventDetailSelect = {
 async function getEventForAdmin(id: string, adminId: string) {
   const event = await db.event.findUnique({
     where: { id },
+    select: {
+      id: true,
+      organizerId: true,
+    },
   });
 
   if (!event || event.organizerId !== adminId) {
@@ -227,14 +254,16 @@ export async function PUT(
 
     const data = validation.data;
     try {
-      const updatedEvent = await db.$transaction(async (tx) => {
-        await tx.ticketType.deleteMany({
+      const normalizedTickets =
+        data.pricingMode === "PAID" ? normalizeTicketTypes(data.ticketTypes) : [];
+
+      await db.$transaction([
+        db.ticketType.deleteMany({
           where: {
             eventId: id,
           },
-        });
-
-        return tx.event.update({
+        }),
+        db.event.update({
           where: {
             id,
           },
@@ -250,30 +279,25 @@ export async function PUT(
             bankName: data.pricingMode === "PAID" ? data.bankName : null,
             accountNumber: data.pricingMode === "PAID" ? data.accountNumber : null,
             accountName: data.pricingMode === "PAID" ? data.accountName : null,
-            ticketTypes: {
-              create: data.pricingMode === "PAID" ? normalizeTicketTypes(data.ticketTypes) : [],
-            },
           },
-          include: {
-            ticketTypes: true,
-            admin: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
-            _count: {
-              select: {
-                attendees: true,
-                orders: true,
-              },
-            },
+          select: {
+            id: true,
           },
-        });
-      });
+        }),
+        ...(normalizedTickets.length > 0
+          ? [
+              db.ticketType.createMany({
+                data: normalizedTickets.map((ticket) => ({
+                  ...ticket,
+                  eventId: id,
+                })),
+              }),
+            ]
+          : []),
+      ]);
 
-      return NextResponse.json(serializeEvent(updatedEvent));
+      const updatedEvent = await loadSerializedEvent(id, data.pricingMode);
+      return NextResponse.json(updatedEvent);
     } catch (error) {
       if (!isMissingPricingModeColumn(error)) throw error;
 
@@ -284,14 +308,15 @@ export async function PUT(
         );
       }
 
-      const updatedEvent = await db.$transaction(async (tx) => {
-        await tx.ticketType.deleteMany({
+      const normalizedTickets = normalizeTicketTypes(data.ticketTypes);
+
+      await db.$transaction([
+        db.ticketType.deleteMany({
           where: {
             eventId: id,
           },
-        });
-
-        return tx.event.update({
+        }),
+        db.event.update({
           where: {
             id,
           },
@@ -306,30 +331,25 @@ export async function PUT(
             bankName: data.bankName,
             accountNumber: data.accountNumber,
             accountName: data.accountName,
-            ticketTypes: {
-              create: normalizeTicketTypes(data.ticketTypes),
-            },
           },
-          include: {
-            ticketTypes: true,
-            admin: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
-            _count: {
-              select: {
-                attendees: true,
-                orders: true,
-              },
-            },
+          select: {
+            id: true,
           },
-        });
-      });
+        }),
+        ...(normalizedTickets.length > 0
+          ? [
+              db.ticketType.createMany({
+                data: normalizedTickets.map((ticket) => ({
+                  ...ticket,
+                  eventId: id,
+                })),
+              }),
+            ]
+          : []),
+      ]);
 
-      return NextResponse.json(serializeEvent({ ...updatedEvent, pricingMode: "PAID" }));
+      const updatedEvent = await loadSerializedEvent(id, "PAID");
+      return NextResponse.json(updatedEvent);
     }
   } catch (error) {
     console.error("[event] PUT error:", error);
