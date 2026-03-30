@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertCircle, CreditCard, Gift, Save, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -70,6 +70,23 @@ const toDateTimeLocal = (dateValue?: string | null) => {
 }
 
 export default function CreateEventPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="text-center">
+            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
+            <p className="text-muted-foreground">Loading event builder...</p>
+          </div>
+        </div>
+      }
+    >
+      <CreateEventContent />
+    </Suspense>
+  )
+}
+
+function CreateEventContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const eventId = searchParams.get('eventId')
