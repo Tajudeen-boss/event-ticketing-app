@@ -148,7 +148,9 @@ export async function GET(request: NextRequest) {
     // Get event and check-in stats
     const event = await db.event.findUnique({
       where: { id: eventId },
-      include: {
+      select: {
+        id: true,
+        name: true,
         attendees: {
           select: {
             id: true,

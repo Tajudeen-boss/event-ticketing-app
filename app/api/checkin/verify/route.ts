@@ -36,6 +36,10 @@ export async function POST(request: NextRequest) {
     // Verify event belongs to admin
     const event = await db.event.findUnique({
       where: { id: eventId },
+      select: {
+        id: true,
+        organizerId: true,
+      },
     });
 
     if (!event || event.organizerId !== adminId) {

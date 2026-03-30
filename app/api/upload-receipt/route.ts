@@ -65,7 +65,9 @@ export async function POST(request: NextRequest) {
     // Check if event exists and has capacity
     const event = await db.event.findUnique({
       where: { id: eventId },
-      include: {
+      select: {
+        id: true,
+        maxAttendees: true,
         _count: {
           select: {
             attendees: true,

@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
+
+function isMissingPricingModeColumn(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2022' &&
+    String(error.meta?.column).includes('pricingMode')
+  )
+}
 
 // POST register for an event
 export async function POST(request: NextRequest) {
@@ -32,17 +41,43 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if event exists and has capacity
-    const event = await db.event.findUnique({
-      where: { id: eventId },
-      include: {
-        ticketTypes: true,
-        _count: {
-          select: {
-            attendees: true,
+    let event
+    try {
+      event = await db.event.findUnique({
+        where: { id: eventId },
+        select: {
+          id: true,
+          maxAttendees: true,
+          pricingMode: true,
+          ticketTypes: true,
+          _count: {
+            select: {
+              attendees: true,
+            },
           },
         },
-      },
-    })
+      })
+    } catch (error) {
+      if (!isMissingPricingModeColumn(error)) throw error
+
+      event = await db.event.findUnique({
+        where: { id: eventId },
+        select: {
+          id: true,
+          maxAttendees: true,
+          ticketTypes: true,
+          _count: {
+            select: {
+              attendees: true,
+            },
+          },
+        },
+      })
+
+      if (event) {
+        event = { ...event, pricingMode: 'PAID' }
+      }
+    }
 
     if (!event) {
       return NextResponse.json(

@@ -42,7 +42,10 @@ export async function POST(request: NextRequest) {
     // --- Verify event exists ---
     const event = await db.event.findUnique({
       where: { id: eventId },
-      include: { ticketTypes: true },
+      select: {
+        id: true,
+        ticketTypes: true,
+      },
     });
 
     if (!event) {

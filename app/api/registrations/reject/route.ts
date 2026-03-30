@@ -35,6 +35,11 @@ export async function POST(request: NextRequest) {
 
     const event = await db.event.findUnique({
       where: { id: eventId },
+      select: {
+        id: true,
+        name: true,
+        organizerId: true,
+      },
     });
 
     if (!event || event.organizerId !== adminId) {

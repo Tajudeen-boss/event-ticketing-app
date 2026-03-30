@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
@@ -99,6 +100,47 @@ function normalizeTicketTypes(ticketTypes: z.infer<typeof ticketTypeSchema>[]) {
   }));
 }
 
+function isMissingPricingModeColumn(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2022" &&
+    String(error.meta?.column).includes("pricingMode")
+  );
+}
+
+const eventDetailSelect = {
+  id: true,
+  name: true,
+  description: true,
+  eventDate: true,
+  location: true,
+  currency: true,
+  maxAttendees: true,
+  organizerId: true,
+  flyerUrl: true,
+  bankName: true,
+  accountNumber: true,
+  accountName: true,
+  ticketTypes: {
+    orderBy: {
+      createdAt: "asc" as const,
+    },
+  },
+  admin: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+  _count: {
+    select: {
+      attendees: true,
+      orders: true,
+    },
+  },
+};
+
 async function getEventForAdmin(id: string, adminId: string) {
   const event = await db.event.findUnique({
     where: { id },
@@ -122,29 +164,27 @@ export async function GET(
       return NextResponse.json({ error: "Missing event ID" }, { status: 400 });
     }
 
-    const event = await db.event.findUnique({
-      where: { id },
-      include: {
-        ticketTypes: {
-          orderBy: {
-            createdAt: "asc",
-          },
+    let event;
+    try {
+      event = await db.event.findUnique({
+        where: { id },
+        select: {
+          ...eventDetailSelect,
+          pricingMode: true,
         },
-        admin: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        _count: {
-          select: {
-            attendees: true,
-            orders: true,
-          },
-        },
-      },
-    });
+      });
+    } catch (error) {
+      if (!isMissingPricingModeColumn(error)) throw error;
+
+      event = await db.event.findUnique({
+        where: { id },
+        select: eventDetailSelect,
+      });
+
+      if (event) {
+        event = { ...event, pricingMode: "PAID" };
+      }
+    }
 
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -186,53 +226,111 @@ export async function PUT(
     }
 
     const data = validation.data;
-    const updatedEvent = await db.$transaction(async (tx) => {
-      await tx.ticketType.deleteMany({
-        where: {
-          eventId: id,
-        },
-      });
-
-      return tx.event.update({
-        where: {
-          id,
-        },
-        data: {
-          name: data.name,
-          description: data.description,
-          eventDate: new Date(data.eventDate),
-          location: data.location,
-          maxAttendees: data.maxAttendees,
-          currency: data.currency,
-          pricingMode: data.pricingMode,
-          flyerUrl: data.flyerUrl,
-          bankName: data.pricingMode === "PAID" ? data.bankName : null,
-          accountNumber: data.pricingMode === "PAID" ? data.accountNumber : null,
-          accountName: data.pricingMode === "PAID" ? data.accountName : null,
-          ticketTypes: {
-            create: data.pricingMode === "PAID" ? normalizeTicketTypes(data.ticketTypes) : [],
+    try {
+      const updatedEvent = await db.$transaction(async (tx) => {
+        await tx.ticketType.deleteMany({
+          where: {
+            eventId: id,
           },
-        },
-        include: {
-          ticketTypes: true,
-          admin: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
+        });
+
+        return tx.event.update({
+          where: {
+            id,
+          },
+          data: {
+            name: data.name,
+            description: data.description,
+            eventDate: new Date(data.eventDate),
+            location: data.location,
+            maxAttendees: data.maxAttendees,
+            currency: data.currency,
+            pricingMode: data.pricingMode,
+            flyerUrl: data.flyerUrl,
+            bankName: data.pricingMode === "PAID" ? data.bankName : null,
+            accountNumber: data.pricingMode === "PAID" ? data.accountNumber : null,
+            accountName: data.pricingMode === "PAID" ? data.accountName : null,
+            ticketTypes: {
+              create: data.pricingMode === "PAID" ? normalizeTicketTypes(data.ticketTypes) : [],
             },
           },
-          _count: {
-            select: {
-              attendees: true,
-              orders: true,
+          include: {
+            ticketTypes: true,
+            admin: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+            _count: {
+              select: {
+                attendees: true,
+                orders: true,
+              },
             },
           },
-        },
+        });
       });
-    });
 
-    return NextResponse.json(serializeEvent(updatedEvent));
+      return NextResponse.json(serializeEvent(updatedEvent));
+    } catch (error) {
+      if (!isMissingPricingModeColumn(error)) throw error;
+
+      if (data.pricingMode === "FREE") {
+        return NextResponse.json(
+          { error: "Free events require the latest database migration before they can be updated." },
+          { status: 503 },
+        );
+      }
+
+      const updatedEvent = await db.$transaction(async (tx) => {
+        await tx.ticketType.deleteMany({
+          where: {
+            eventId: id,
+          },
+        });
+
+        return tx.event.update({
+          where: {
+            id,
+          },
+          data: {
+            name: data.name,
+            description: data.description,
+            eventDate: new Date(data.eventDate),
+            location: data.location,
+            maxAttendees: data.maxAttendees,
+            currency: data.currency,
+            flyerUrl: data.flyerUrl,
+            bankName: data.bankName,
+            accountNumber: data.accountNumber,
+            accountName: data.accountName,
+            ticketTypes: {
+              create: normalizeTicketTypes(data.ticketTypes),
+            },
+          },
+          include: {
+            ticketTypes: true,
+            admin: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+            _count: {
+              select: {
+                attendees: true,
+                orders: true,
+              },
+            },
+          },
+        });
+      });
+
+      return NextResponse.json(serializeEvent({ ...updatedEvent, pricingMode: "PAID" }));
+    }
   } catch (error) {
     console.error("[event] PUT error:", error);
     return NextResponse.json({ error: "Failed to update event" }, { status: 500 });
