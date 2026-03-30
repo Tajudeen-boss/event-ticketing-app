@@ -1,17 +1,18 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { AlertCircle, CreditCard, Gift, Save, Trash2, Upload, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { Upload, Plus, X, AlertCircle } from 'lucide-react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { toast } from 'sonner'
+import { Textarea } from '@/components/ui/textarea'
 
-interface TicketType {
+interface TicketTypeForm {
   name: string
   description: string
   earlyBirdPrice: string
@@ -21,47 +22,67 @@ interface TicketType {
   quantity: string
 }
 
+interface EventResponse {
+  id: string
+  name: string
+  description?: string
+  eventDate: string
+  location: string
+  currency: string
+  maxAttendees: number
+  flyerUrl?: string
+  bankName?: string | null
+  accountNumber?: string | null
+  accountName?: string | null
+  pricingMode: 'PAID' | 'FREE'
+  ticketTypes: Array<{
+    id: string
+    name: string
+    description?: string
+    earlyBirdPrice?: number | null
+    earlyBirdDeadline?: string | null
+    regularPrice: number
+    regularDeadline?: string | null
+    quantity?: number | null
+  }>
+}
+
 const TICKET_TYPES = ['VIP', 'VVIP', 'Regular', 'OnSite', 'Remote', 'Table of 5']
 const CURRENCIES = ['USD', 'NGN', 'GBP']
 
+const createEmptyTicketType = (typeName: string): TicketTypeForm => ({
+  name: typeName,
+  description: `${typeName} ticket`,
+  earlyBirdPrice: '',
+  earlyBirdDeadline: '',
+  regularPrice: '0',
+  regularDeadline: '',
+  quantity: '',
+})
+
+const toDateTimeLocal = (dateValue?: string | null) => {
+  if (!dateValue) return ''
+  const date = new Date(dateValue)
+  if (Number.isNaN(date.getTime())) return ''
+  const offset = date.getTimezoneOffset()
+  const localDate = new Date(date.getTime() - offset * 60_000)
+  return localDate.toISOString().slice(0, 16)
+}
+
 export default function CreateEventPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const eventId = searchParams.get('eventId')
+  const isEditMode = Boolean(eventId)
+
   const [loading, setLoading] = useState(false)
+  const [loadingEvent, setLoadingEvent] = useState(false)
   const [isAuthenticating, setIsAuthenticating] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [adminData, setAdminData] = useState<{ name: string; email: string } | null>(null)
+  const [adminData, setAdminData] = useState<{ id: string; name: string; email: string } | null>(null)
   const [flyerPreview, setFlyerPreview] = useState<string | null>(null)
   const [uploadingFlyer, setUploadingFlyer] = useState(false)
-  const [selectedTicketTypes, setSelectedTicketTypes] = useState<TicketType[]>([])
-
-  useEffect(() => {
-    // Check if user is authenticated by attempting to fetch admin session
-    checkAuthentication()
-  }, [])
-
-  const checkAuthentication = async () => {
-    try {
-      const response = await fetch('/api/admin/session', { method: 'GET' })
-      if (response.ok) {
-        const data = await response.json()
-        setAdminData(data)
-        setIsAuthenticated(true)
-      } else {
-        setIsAuthenticated(false)
-        // Redirect to login after a short delay
-        setTimeout(() => {
-          router.push('/admin/login')
-        }, 500)
-      }
-    } catch {
-      setIsAuthenticated(false)
-      setTimeout(() => {
-        router.push('/admin/login')
-      }, 500)
-    } finally {
-      setIsAuthenticating(false)
-    }
-  }
+  const [selectedTicketTypes, setSelectedTicketTypes] = useState<TicketTypeForm[]>([])
 
   const [formData, setFormData] = useState({
     name: '',
@@ -74,7 +95,94 @@ export default function CreateEventPage() {
     bankName: '',
     accountNumber: '',
     accountName: '',
+    pricingMode: 'PAID' as 'PAID' | 'FREE',
   })
+
+  const pageTitle = isEditMode ? 'Edit Event' : 'Create New Event'
+  const submitLabel = isEditMode ? 'Save Changes' : 'Create Event'
+  const helperCopy = useMemo(
+    () =>
+      formData.pricingMode === 'FREE'
+        ? 'Free events only require attendee registration. Payment and receipt upload are skipped.'
+        : 'Paid events use bank transfer and receipt upload for attendee verification.',
+    [formData.pricingMode],
+  )
+
+  useEffect(() => {
+    checkAuthentication()
+  }, [])
+
+  useEffect(() => {
+    if (isAuthenticated && eventId) {
+      loadEvent(eventId)
+    }
+  }, [isAuthenticated, eventId])
+
+  const checkAuthentication = async () => {
+    try {
+      const response = await fetch('/api/admin/session', { method: 'GET' })
+      if (!response.ok) {
+        setIsAuthenticated(false)
+        setTimeout(() => router.push('/admin/login'), 500)
+        return
+      }
+
+      const data = await response.json()
+      setAdminData(data)
+      setIsAuthenticated(true)
+    } catch {
+      setIsAuthenticated(false)
+      setTimeout(() => router.push('/admin/login'), 500)
+    } finally {
+      setIsAuthenticating(false)
+    }
+  }
+
+  const loadEvent = async (id: string) => {
+    try {
+      setLoadingEvent(true)
+      const response = await fetch(`/api/events/${id}`)
+      const data: EventResponse = await response.json()
+
+      if (!response.ok) {
+        toast.error('Failed to load event')
+        router.push('/admin')
+        return
+      }
+
+      setFormData({
+        name: data.name,
+        description: data.description || '',
+        eventDate: toDateTimeLocal(data.eventDate),
+        location: data.location,
+        currency: data.currency,
+        maxAttendees: String(data.maxAttendees),
+        flyerUrl: data.flyerUrl || '',
+        bankName: data.bankName || '',
+        accountNumber: data.accountNumber || '',
+        accountName: data.accountName || '',
+        pricingMode: data.pricingMode,
+      })
+      setFlyerPreview(data.flyerUrl || null)
+      setSelectedTicketTypes(
+        data.ticketTypes.map((ticket) => ({
+          name: ticket.name,
+          description: ticket.description || '',
+          earlyBirdPrice: ticket.earlyBirdPrice != null ? String(ticket.earlyBirdPrice) : '',
+          earlyBirdDeadline: toDateTimeLocal(ticket.earlyBirdDeadline),
+          regularPrice: String(ticket.regularPrice ?? 0),
+          regularDeadline: toDateTimeLocal(ticket.regularDeadline),
+          quantity: ticket.quantity != null ? String(ticket.quantity) : '',
+        })),
+      )
+    } catch (error) {
+      console.error('Error loading event:', error)
+      toast.error('Unable to load this event for editing')
+      router.push('/admin')
+    } finally {
+      setLoadingEvent(false)
+    }
+  }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target
@@ -84,130 +192,165 @@ export default function CreateEventPage() {
     }))
   }
 
+  const setPricingMode = (pricingMode: 'PAID' | 'FREE') => {
+    setFormData((prev) => ({
+      ...prev,
+      pricingMode,
+      ...(pricingMode === 'FREE'
+        ? {
+            bankName: '',
+            accountNumber: '',
+            accountName: '',
+          }
+        : {}),
+    }))
+
+    if (pricingMode === 'FREE') {
+      setSelectedTicketTypes([])
+    }
+  }
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) {
-      setUploadingFlyer(true)
-      // Preview locally first
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setFlyerPreview(reader.result as string)
+    if (!file) return
+
+    setUploadingFlyer(true)
+
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      setFlyerPreview(reader.result as string)
+    }
+    reader.readAsDataURL(file)
+
+    try {
+      const payload = new FormData()
+      payload.append('file', file)
+
+      const response = await fetch('/api/upload-flyer', {
+        method: 'POST',
+        body: payload,
+      })
+
+      const data = await response.json()
+      if (!response.ok) {
+        toast.error(data.error || 'Failed to upload flyer')
+        setFlyerPreview(formData.flyerUrl || null)
+        return
       }
-      reader.readAsDataURL(file)
 
-      // Upload to Cloudinary
-      try {
-        const formData = new FormData()
-        formData.append('file', file)
-
-        const response = await fetch('/api/upload-flyer', {
-          method: 'POST',
-          body: formData,
-        })
-
-        const data = await response.json()
-
-        if (!response.ok) {
-          toast.error(data.error || 'Failed to upload flyer')
-          setFlyerPreview(null)
-          return
-        }
-
-        setFormData((prev) => ({
-          ...prev,
-          flyerUrl: data.url,
-        }))
-        toast.success('Flyer uploaded successfully')
-      } catch (error) {
-        console.error('Error uploading flyer:', error)
-        toast.error('Error uploading flyer. Please try again.')
-        setFlyerPreview(null)
-      } finally {
-        setUploadingFlyer(false)
-      }
+      setFormData((prev) => ({
+        ...prev,
+        flyerUrl: data.url,
+      }))
+      toast.success('Flyer uploaded successfully')
+    } catch (error) {
+      console.error('Error uploading flyer:', error)
+      toast.error('Error uploading flyer. Please try again.')
+      setFlyerPreview(formData.flyerUrl || null)
+    } finally {
+      setUploadingFlyer(false)
     }
   }
 
-  const addTicketType = (typeName: string) => {
-    if (selectedTicketTypes.some((t) => t.name === typeName)) {
-      setSelectedTicketTypes(selectedTicketTypes.filter((t) => t.name !== typeName))
-    } else {
-      setSelectedTicketTypes([
-        ...selectedTicketTypes,
-        {
-          name: typeName,
-          description: `${typeName} ticket type`,
-          earlyBirdPrice: '',
-          earlyBirdDeadline: '',
-          regularPrice: '0',
-          regularDeadline: '',
-          quantity: '',
-        },
-      ])
-    }
+  const toggleTicketType = (typeName: string) => {
+    setSelectedTicketTypes((prev) =>
+      prev.some((ticket) => ticket.name === typeName)
+        ? prev.filter((ticket) => ticket.name !== typeName)
+        : [...prev, createEmptyTicketType(typeName)],
+    )
   }
 
-  const updateTicketType = (index: number, field: keyof TicketType, value: string) => {
-    const updated = [...selectedTicketTypes]
-    updated[index] = { ...updated[index], [field]: value }
-    setSelectedTicketTypes(updated)
+  const updateTicketType = (index: number, field: keyof TicketTypeForm, value: string) => {
+    setSelectedTicketTypes((prev) => {
+      const updated = [...prev]
+      updated[index] = { ...updated[index], [field]: value }
+      return updated
+    })
   }
 
   const removeTicketType = (index: number) => {
-    setSelectedTicketTypes(selectedTicketTypes.filter((_, i) => i !== index))
+    setSelectedTicketTypes((prev) => prev.filter((_, currentIndex) => currentIndex !== index))
   }
+
+  const buildPayload = () => ({
+    ...formData,
+    maxAttendees: Number(formData.maxAttendees),
+    ticketTypes:
+      formData.pricingMode === 'PAID'
+        ? selectedTicketTypes.map((ticket) => ({
+            name: ticket.name,
+            description: ticket.description,
+            earlyBirdPrice: ticket.earlyBirdPrice ? Number(ticket.earlyBirdPrice) : null,
+            earlyBirdDeadline: ticket.earlyBirdDeadline || null,
+            regularPrice: Number(ticket.regularPrice || 0),
+            regularDeadline: ticket.regularDeadline || null,
+            quantity: ticket.quantity ? Number(ticket.quantity) : null,
+          }))
+        : [],
+  })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
     try {
-      const response = await fetch('/api/events', {
-        method: 'POST',
+      const response = await fetch(eventId ? `/api/events/${eventId}` : '/api/events', {
+        method: eventId ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...formData,
-          maxAttendees: Number(formData.maxAttendees),
-          ticketTypes: selectedTicketTypes.map((t) => ({
-            name: t.name,
-            description: t.description,
-            earlyBirdPrice: t.earlyBirdPrice ? Number(t.earlyBirdPrice) : null,
-            earlyBirdDeadline: t.earlyBirdDeadline || null,
-            regularPrice: Number(t.regularPrice),
-            regularDeadline: t.regularDeadline || null,
-            quantity: t.quantity ? Number(t.quantity) : null,
-          })),
-        }),
+        body: JSON.stringify(buildPayload()),
       })
 
       const data = await response.json()
-
       if (!response.ok) {
-        toast.error(data.error || 'Failed to create event')
+        toast.error(data.error || `Failed to ${isEditMode ? 'update' : 'create'} event`)
         return
       }
 
-      toast.success('Event created successfully!')
-
+      toast.success(isEditMode ? 'Event updated successfully!' : 'Event created successfully!')
       setTimeout(() => {
-        router.push(`/admin?event=${data.id}`)
-      }, 1000)
+        router.push(`/admin/dashboard?event=${data.id}`)
+      }, 800)
     } catch (error) {
-      console.error('Error creating event:', error)
-      toast.error('Error creating event. Please try again.')
+      console.error('Error saving event:', error)
+      toast.error('There was a problem saving your event.')
     } finally {
       setLoading(false)
     }
   }
 
-  if (isAuthenticating) {
+  const handleDelete = async () => {
+    if (!eventId) return
+    const confirmed = window.confirm('Delete this event? This will also remove registrations and cannot be undone.')
+    if (!confirmed) return
+
+    setLoading(true)
+    try {
+      const response = await fetch(`/api/events/${eventId}`, { method: 'DELETE' })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || 'Failed to delete event')
+        return
+      }
+
+      toast.success('Event deleted successfully')
+      router.push('/admin')
+    } catch (error) {
+      console.error('Delete error:', error)
+      toast.error('Unable to delete event right now')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (isAuthenticating || loadingEvent) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Checking authentication...</p>
+          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
+          <p className="text-muted-foreground">{loadingEvent ? 'Loading event...' : 'Checking authentication...'}</p>
         </div>
       </div>
     )
@@ -220,14 +363,9 @@ export default function CreateEventPage() {
           <CardContent className="pt-6">
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                You must be logged in as an organizer to create events.
-              </AlertDescription>
+              <AlertDescription>You must be logged in as an organizer to manage events.</AlertDescription>
             </Alert>
-            <Button
-              onClick={() => router.push('/admin/login')}
-              className="w-full mt-4"
-            >
+            <Button onClick={() => router.push('/admin/login')} className="mt-4 w-full">
               Go to Login
             </Button>
           </CardContent>
@@ -237,118 +375,83 @@ export default function CreateEventPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground mb-2">Create New Event</h1>
-          <p className="text-xs xs:text-sm text-muted-foreground mb-4">
-            Set up your event details, pricing, ticket types, and event flyer
-          </p>
-          {adminData && (
-            <Alert className="bg-blue-50 border-blue-200 text-xs sm:text-sm">
-              <AlertDescription className="text-blue-900">
-                Creating event as <strong>{adminData.name}</strong> ({adminData.email})
-              </AlertDescription>
-            </Alert>
-          )}
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,rgba(31,176,113,0.12),transparent_35%),linear-gradient(180deg,rgba(250,252,251,1),rgba(244,247,245,1))]">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+        <div className="mb-8 flex flex-col gap-4 rounded-3xl border border-border/70 bg-background/85 p-6 shadow-sm backdrop-blur sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-3">
+            <Badge variant="outline" className="w-fit border-primary/25 bg-primary/5 text-primary">
+              Organizer Workspace
+            </Badge>
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{pageTitle}</h1>
+              <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
+                Build a polished event page, choose whether it is paid or free, and keep everything ready for registrations.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2 text-sm text-muted-foreground sm:text-right">
+            {adminData && (
+              <p>
+                Signed in as <span className="font-medium text-foreground">{adminData.name}</span>
+              </p>
+            )}
+            <p>{helperCopy}</p>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
-          {/* Event Basic Info */}
-          <Card className="bg-card border-border">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Card className="border-border/70 bg-background/90 shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg sm:text-2xl">Event Details</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Basic information about your event</CardDescription>
+              <CardTitle>Event Details</CardTitle>
+              <CardDescription>Set the main information attendees will see first.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <CardContent className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="name" className="text-foreground">
-                    Event Name *
-                  </Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    placeholder="e.g., Tech Conference 2024"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
+                  <Label htmlFor="name">Event Name</Label>
+                  <Input id="name" name="name" value={formData.name} onChange={handleInputChange} required className="mt-2" />
                 </div>
                 <div>
-                  <Label htmlFor="location" className="text-foreground">
-                    Location *
-                  </Label>
-                  <Input
-                    id="location"
-                    name="location"
-                    placeholder="e.g., New York, NY"
-                    value={formData.location}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
+                  <Label htmlFor="location">Location</Label>
+                  <Input id="location" name="location" value={formData.location} onChange={handleInputChange} required className="mt-2" />
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="description" className="text-foreground">
-                  Description
-                </Label>
-                <textarea
+                <Label htmlFor="description">Description</Label>
+                <Textarea
                   id="description"
                   name="description"
-                  placeholder="Describe your event..."
+                  rows={5}
                   value={formData.description}
                   onChange={handleInputChange}
-                  rows={4}
-                  className="mt-1 w-full px-3 py-2 bg-background border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="mt-2"
+                  placeholder="Tell attendees what makes this event worth showing up for."
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                  <Label htmlFor="eventDate" className="text-foreground text-sm">
-                    Event Date & Time *
-                  </Label>
-                  <Input
-                    id="eventDate"
-                    name="eventDate"
-                    type="datetime-local"
-                    value={formData.eventDate}
-                    onChange={handleInputChange}
-                    required
-                    className="mt-1 bg-background border-border text-foreground text-sm"
-                  />
+                  <Label htmlFor="eventDate">Event Date & Time</Label>
+                  <Input id="eventDate" name="eventDate" type="datetime-local" value={formData.eventDate} onChange={handleInputChange} required className="mt-2" />
                 </div>
                 <div>
-                  <Label htmlFor="maxAttendees" className="text-foreground text-sm">
-                    Total Ticket Number (Max Attendees)
-                  </Label>
-                  <Input
-                    id="maxAttendees"
-                    name="maxAttendees"
-                    type="number"
-                    value={formData.maxAttendees}
-                    onChange={handleInputChange}
-                    className="mt-1 bg-background border-border text-foreground text-sm"
-                  />
+                  <Label htmlFor="maxAttendees">Capacity</Label>
+                  <Input id="maxAttendees" name="maxAttendees" type="number" min="1" value={formData.maxAttendees} onChange={handleInputChange} required className="mt-2" />
                 </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="currency" className="text-foreground text-sm">
-                    Currency *
-                  </Label>
+                <div>
+                  <Label htmlFor="currency">Currency</Label>
                   <select
                     id="currency"
                     name="currency"
                     value={formData.currency}
                     onChange={handleInputChange}
-                    className="mt-1 w-full px-3 py-2 bg-background border border-border rounded-md text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="mt-2 flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs"
                   >
-                    {CURRENCIES.map((curr) => (
-                      <option key={curr} value={curr}>
-                        {curr}
+                    {CURRENCIES.map((currency) => (
+                      <option key={currency} value={currency}>
+                        {currency}
                       </option>
                     ))}
                   </select>
@@ -357,282 +460,215 @@ export default function CreateEventPage() {
             </CardContent>
           </Card>
 
-          {/* Payment Details */}
-          <Card className="bg-card border-border">
+          <Card className="border-border/70 bg-background/90 shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg sm:text-2xl">Payment Details</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Add bank details for ticket payments</CardDescription>
+              <CardTitle>Pricing Setup</CardTitle>
+              <CardDescription>Choose whether this event should take payments or just collect registrations.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                <div>
-                  <Label htmlFor="bankName" className="text-foreground">
-                    Bank Name
-                  </Label>
-                  <Input
-                    id="bankName"
-                    name="bankName"
-                    placeholder="e.g., First Bank"
-                    value={formData.bankName}
-                    onChange={handleInputChange}
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="accountNumber" className="text-foreground">
-                    Account Number
-                  </Label>
-                  <Input
-                    id="accountNumber"
-                    name="accountNumber"
-                    placeholder="e.g., 1234567890"
-                    value={formData.accountNumber}
-                    onChange={handleInputChange}
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="accountName" className="text-foreground">
-                    Account Name
-                  </Label>
-                  <Input
-                    id="accountName"
-                    name="accountName"
-                    placeholder="e.g., John Doe"
-                    value={formData.accountName}
-                    onChange={handleInputChange}
-                    className="mt-1 bg-background border-border text-foreground"
-                  />
-                </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setPricingMode('PAID')}
+                  className={`rounded-2xl border p-5 text-left transition ${formData.pricingMode === 'PAID' ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/40'}`}
+                >
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="rounded-full bg-primary/10 p-2 text-primary">
+                      <CreditCard className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-foreground">Paid Event</p>
+                      <p className="text-sm text-muted-foreground">Sell ticket tiers and collect proof of payment.</p>
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPricingMode('FREE')}
+                  className={`rounded-2xl border p-5 text-left transition ${formData.pricingMode === 'FREE' ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/40'}`}
+                >
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="rounded-full bg-emerald-100 p-2 text-emerald-700">
+                      <Gift className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-foreground">Free Event</p>
+                      <p className="text-sm text-muted-foreground">Attendees only fill the registration form to reserve a seat.</p>
+                    </div>
+                  </div>
+                </button>
               </div>
+
+              <Alert className="border-primary/20 bg-primary/5">
+                <AlertDescription>{helperCopy}</AlertDescription>
+              </Alert>
             </CardContent>
           </Card>
 
+          {formData.pricingMode === 'PAID' && (
+            <>
+              <Card className="border-border/70 bg-background/90 shadow-sm">
+                <CardHeader>
+                  <CardTitle>Payment Details</CardTitle>
+                  <CardDescription>Add the bank account attendees should pay into.</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <Label htmlFor="bankName">Bank Name</Label>
+                    <Input id="bankName" name="bankName" value={formData.bankName} onChange={handleInputChange} className="mt-2" required={formData.pricingMode === 'PAID'} />
+                  </div>
+                  <div>
+                    <Label htmlFor="accountNumber">Account Number</Label>
+                    <Input id="accountNumber" name="accountNumber" value={formData.accountNumber} onChange={handleInputChange} className="mt-2" required={formData.pricingMode === 'PAID'} />
+                  </div>
+                  <div>
+                    <Label htmlFor="accountName">Account Name</Label>
+                    <Input id="accountName" name="accountName" value={formData.accountName} onChange={handleInputChange} className="mt-2" required={formData.pricingMode === 'PAID'} />
+                  </div>
+                </CardContent>
+              </Card>
 
+              <Card className="border-border/70 bg-background/90 shadow-sm">
+                <CardHeader>
+                  <CardTitle>Ticket Types</CardTitle>
+                  <CardDescription>Create the ticket packages you want to sell for this event.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div>
+                    <Label className="mb-3 block">Select ticket types</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {TICKET_TYPES.map((type) => {
+                        const isActive = selectedTicketTypes.some((ticket) => ticket.name === type)
+                        return (
+                          <Badge
+                            key={type}
+                            variant={isActive ? 'default' : 'outline'}
+                            className="cursor-pointer px-3 py-2 text-sm"
+                            onClick={() => toggleTicketType(type)}
+                          >
+                            {type}
+                          </Badge>
+                        )
+                      })}
+                    </div>
+                  </div>
 
-          {/* Flyer/Image */}
-          <Card className="bg-card border-border">
+                  {selectedTicketTypes.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                      Add at least one ticket type for a paid event.
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {selectedTicketTypes.map((ticket, index) => (
+                        <div key={ticket.name} className="rounded-2xl border border-border p-4">
+                          <div className="mb-4 flex items-center justify-between">
+                            <div>
+                              <h3 className="font-semibold text-foreground">{ticket.name}</h3>
+                              <p className="text-sm text-muted-foreground">Configure pricing and limits for this package.</p>
+                            </div>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => removeTicketType(index)}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+
+                          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div>
+                              <Label>Description</Label>
+                              <Input value={ticket.description} onChange={(e) => updateTicketType(index, 'description', e.target.value)} className="mt-2" />
+                            </div>
+                            <div>
+                              <Label>Regular Price ({formData.currency})</Label>
+                              <Input type="number" min="0" step="0.01" value={ticket.regularPrice} onChange={(e) => updateTicketType(index, 'regularPrice', e.target.value)} className="mt-2" />
+                            </div>
+                            <div>
+                              <Label>Quantity</Label>
+                              <Input type="number" min="1" value={ticket.quantity} onChange={(e) => updateTicketType(index, 'quantity', e.target.value)} className="mt-2" placeholder="Unlimited if empty" />
+                            </div>
+                            <div>
+                              <Label>Early Bird Price</Label>
+                              <Input type="number" min="0" step="0.01" value={ticket.earlyBirdPrice} onChange={(e) => updateTicketType(index, 'earlyBirdPrice', e.target.value)} className="mt-2" placeholder="Optional" />
+                            </div>
+                            <div>
+                              <Label>Early Bird Deadline</Label>
+                              <Input type="datetime-local" value={ticket.earlyBirdDeadline} onChange={(e) => updateTicketType(index, 'earlyBirdDeadline', e.target.value)} className="mt-2" />
+                            </div>
+                            <div>
+                              <Label>Regular Deadline</Label>
+                              <Input type="datetime-local" value={ticket.regularDeadline} onChange={(e) => updateTicketType(index, 'regularDeadline', e.target.value)} className="mt-2" />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          <Card className="border-border/70 bg-background/90 shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg sm:text-2xl">Event Flyer</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Upload a promotional image for your event</CardDescription>
+              <CardTitle>Event Flyer</CardTitle>
+              <CardDescription>Upload a hero image to make the event card and detail page more compelling.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="border-2 border-dashed border-border rounded-lg p-4 sm:p-8">
+            <CardContent>
+              <div className="rounded-3xl border-2 border-dashed border-border p-5 sm:p-8">
                 {flyerPreview ? (
-                  <div className="space-y-3 sm:space-y-4">
-                    <div className="relative">
+                  <div className="space-y-4">
+                    <div className="relative overflow-hidden rounded-2xl">
                       <img
                         src={flyerPreview}
                         alt="Event flyer preview"
-                        className={`w-full h-40 sm:h-64 object-cover rounded-lg ${uploadingFlyer ? 'opacity-50' : ''}`}
+                        className={`h-52 w-full object-cover sm:h-80 ${uploadingFlyer ? 'opacity-50' : ''}`}
                       />
-                      {uploadingFlyer && (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="animate-spin rounded-full h-8 sm:h-12 w-8 sm:w-12 border-b-2 border-primary"></div>
-                        </div>
-                      )}
+                      {uploadingFlyer && <div className="absolute inset-0 flex items-center justify-center"><div className="h-12 w-12 animate-spin rounded-full border-b-2 border-primary" /></div>}
                     </div>
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
                       onClick={() => {
                         setFlyerPreview(null)
                         setFormData((prev) => ({ ...prev, flyerUrl: '' }))
                       }}
-                      className="w-full text-xs sm:text-sm"
                       disabled={uploadingFlyer}
                     >
                       Remove Image
                     </Button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center cursor-pointer">
-                    <Upload className="h-6 sm:h-8 w-6 sm:w-8 text-muted-foreground mb-2" />
-                    <span className="text-xs sm:text-sm font-medium text-foreground mb-1 text-center">
-                      {uploadingFlyer ? 'Uploading...' : 'Click to upload flyer'}
-                    </span>
-                    <span className="text-xs text-muted-foreground text-center">
-                      PNG, JPG up to 5MB
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      className="hidden"
-                      required={!flyerPreview}
-                      disabled={uploadingFlyer}
-                    />
+                  <label className="flex cursor-pointer flex-col items-center justify-center gap-3 py-10 text-center">
+                    <div className="rounded-full bg-primary/10 p-3 text-primary">
+                      <Upload className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">{uploadingFlyer ? 'Uploading flyer...' : 'Click to upload event flyer'}</p>
+                      <p className="text-sm text-muted-foreground">PNG and JPG supported up to 5MB.</p>
+                    </div>
+                    <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" disabled={uploadingFlyer} />
                   </label>
                 )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Ticket Types */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="text-lg sm:text-2xl">Ticket Types</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Configure different ticket categories</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label className="text-foreground text-sm mb-3 block">
-                  Select Ticket Types *
-                </Label>
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {TICKET_TYPES.map((type) => (
-                    <Badge
-                      key={type}
-                      variant={
-                        selectedTicketTypes.some((t) => t.name === type)
-                          ? 'default'
-                          : 'outline'
-                      }
-                      className="cursor-pointer px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm"
-                      onClick={() => addTicketType(type)}
-                    >
-                      {type}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" disabled={loading || uploadingFlyer}>
+                <Save className="mr-2 h-4 w-4" />
+                {loading ? 'Saving...' : submitLabel}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => router.push('/admin')}>
+                Back to Dashboard
+              </Button>
+            </div>
 
-              {selectedTicketTypes.length > 0 && (
-                <div className="space-y-3 sm:space-y-4">
-                  <Label className="text-foreground text-sm">Ticket Type Details</Label>
-                  {selectedTicketTypes.map((ticket, index) => (
-                    <div key={index} className="border border-border rounded-lg p-3 sm:p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-semibold text-sm text-foreground">{ticket.name}</h4>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeTicketType(index)}
-                          className="h-8 w-8 p-0"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                        <div>
-                          <Label className="text-sm text-muted-foreground">
-                            Early Bird Price ({formData.currency})
-                          </Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            placeholder="Optional"
-                            value={ticket.earlyBirdPrice}
-                            onChange={(e) =>
-                              updateTicketType(index, 'earlyBirdPrice', e.target.value)
-                            }
-                            className="mt-1 bg-background border-border text-foreground"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-sm text-muted-foreground">
-                            Early Bird Deadline
-                          </Label>
-                          <Input
-                            type="datetime-local"
-                            value={ticket.earlyBirdDeadline}
-                            onChange={(e) =>
-                              updateTicketType(index, 'earlyBirdDeadline', e.target.value)
-                            }
-                            className="mt-1 bg-background border-border text-foreground"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-sm text-muted-foreground">
-                            Regular Price * ({formData.currency})
-                          </Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            value={ticket.regularPrice}
-                            onChange={(e) =>
-                              updateTicketType(index, 'regularPrice', e.target.value)
-                            }
-                            required
-                            className="mt-1 bg-background border-border text-foreground"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-sm text-muted-foreground">
-                            Regular Deadline
-                          </Label>
-                          <Input
-                            type="datetime-local"
-                            value={ticket.regularDeadline}
-                            onChange={(e) =>
-                              updateTicketType(index, 'regularDeadline', e.target.value)
-                            }
-                            className="mt-1 bg-background border-border text-foreground"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-sm text-muted-foreground">
-                            Quantity Available (Optional)
-                          </Label>
-                          <Input
-                            type="number"
-                            placeholder="Unlimited if empty"
-                            value={ticket.quantity}
-                            onChange={(e) =>
-                              updateTicketType(index, 'quantity', e.target.value)
-                            }
-                            className="mt-1 bg-background border-border text-foreground"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-sm text-muted-foreground">
-                            Description
-                          </Label>
-                          <Input
-                            placeholder="Brief description"
-                            value={ticket.description}
-                            onChange={(e) =>
-                              updateTicketType(index, 'description', e.target.value)
-                            }
-                            className="mt-1 bg-background border-border text-foreground"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {selectedTicketTypes.length === 0 && (
-                <div className="text-center py-6 bg-card/50 rounded-lg border border-dashed border-border">
-                  <p className="text-muted-foreground">
-                    Select at least one ticket type above
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Submit */}
-          <div className="flex gap-4">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => router.back()}
-              disabled={loading}
-              className="flex-1"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={loading || uploadingFlyer || selectedTicketTypes.length === 0}
-              className="flex-1"
-            >
-              {loading ? 'Creating...' : 'Create Event'}
-            </Button>
+            {isEditMode && (
+              <Button type="button" variant="destructive" onClick={handleDelete} disabled={loading}>
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete Event
+              </Button>
+            )}
           </div>
         </form>
       </div>

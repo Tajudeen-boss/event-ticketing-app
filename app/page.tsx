@@ -1,17 +1,15 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ArrowRight, Calendar, CheckCircle2, MapPin, Sparkles, Ticket, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Calendar, MapPin, Users, Ticket } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 
 interface TicketType {
   id: string
   name: string
-  earlyBirdPrice?: number | null
-  earlyBirdDeadline?: string | null
   regularPrice: number
   currentPrice: number
   isEarlyBirdActive: boolean
@@ -26,7 +24,20 @@ interface Event {
   currency: string
   maxAttendees: number
   ticketTypes: TicketType[]
+  flyerUrl?: string
+  pricingMode: 'PAID' | 'FREE'
+  startingPrice: number
+  _count?: {
+    attendees: number
+    orders: number
+  }
 }
+
+const features = [
+  'Create paid or free events from one workflow',
+  'Accept registrations with admin approval tools',
+  'Track capacity, attendees, and event performance',
+]
 
 export default function HomePage() {
   const [events, setEvents] = useState<Event[]>([])
@@ -36,10 +47,9 @@ export default function HomePage() {
     const fetchEvents = async () => {
       try {
         const response = await fetch('/api/events')
-        if (response.ok) {
-          const data = await response.json()
-          setEvents(data)
-        }
+        if (!response.ok) throw new Error('Failed to fetch events')
+        const data = await response.json()
+        setEvents(data)
       } catch (error) {
         console.error('Failed to fetch events:', error)
       } finally {
@@ -50,179 +60,249 @@ export default function HomePage() {
     fetchEvents()
   }, [])
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return date.toLocaleDateString('en-US', {
+  const featuredEvent = events[0]
+  const stats = useMemo(
+    () => [
+      { label: 'Live events', value: events.length },
+      {
+        label: 'Free experiences',
+        value: events.filter((event) => event.pricingMode === 'FREE').length,
+      },
+      {
+        label: 'Seats advertised',
+        value: events.reduce((sum, event) => sum + event.maxAttendees, 0),
+      },
+    ],
+    [events],
+  )
+
+  const formatDate = (dateString: string) =>
+    new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     })
-  }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <section className="border-b border-border bg-gradient-to-br from-card to-background">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20 md:py-28">
-          <div className="space-y-4 sm:space-y-6">
-            <Badge variant="outline" className="w-fit text-xs sm:text-sm">
-              Professional Event Management
+    <div className="min-h-screen bg-[linear-gradient(180deg,#f9fbfa_0%,#f3f7f4_38%,#eef3ef_100%)]">
+      <section className="relative overflow-hidden border-b border-border/70">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(31,176,113,0.18),transparent_30%),radial-gradient(circle_at_top_right,rgba(13,148,136,0.12),transparent_35%)]" />
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1.2fr_0.8fr] md:py-24">
+          <div className="space-y-8">
+            <Badge variant="outline" className="w-fit border-primary/30 bg-background/70 px-4 py-1 text-primary backdrop-blur">
+              Event ticketing for modern organizers
             </Badge>
-            <div>
-              <h1 className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-bold text-foreground text-balance mb-3 sm:mb-4">
-                Discover & Book Events
+
+            <div className="space-y-5">
+              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-foreground sm:text-6xl">
+                Launch better event pages, collect registrations, and manage everything in one place.
               </h1>
-              <p className="text-sm xs:text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl">
-                Browse amazing events with multiple ticket tiers. Create your own event and start selling tickets instantly.
+              <p className="max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
+                ScanTix helps you run polished event experiences with rich landing pages, free RSVP flows, paid ticket tiers, and admin tools that keep your operations tidy.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-2 sm:pt-4">
-              <Button asChild size="sm" className="w-full sm:w-fit">
-                <Link href="/create-event">Create Event</Link>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="h-12 px-6">
+                <Link href="/create-event">
+                  Create an Event
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
               </Button>
-              <Button asChild variant="secondary" size="sm" className="w-full sm:w-fit">
+              <Button asChild variant="outline" size="lg" className="h-12 px-6 bg-background/70">
                 <a href="#events">Browse Events</a>
               </Button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              {stats.map((stat) => (
+                <Card key={stat.label} className="border-border/70 bg-background/80 shadow-sm backdrop-blur">
+                  <CardContent className="pt-6">
+                    <p className="text-3xl font-semibold text-foreground">{stat.value}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative">
+            <div className="absolute -left-6 top-10 hidden h-24 w-24 rounded-full bg-primary/15 blur-2xl md:block" />
+            <div className="relative overflow-hidden rounded-[32px] border border-border/70 bg-slate-950 text-white shadow-2xl">
+              <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(31,176,113,0.28),rgba(15,23,42,0.12)_45%,rgba(15,23,42,0.92))]" />
+              <div className="relative space-y-6 p-7">
+                <div className="flex items-center justify-between">
+                  <Badge className="bg-white/12 text-white hover:bg-white/12">Organizer view</Badge>
+                  <Sparkles className="h-5 w-5 text-emerald-300" />
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm uppercase tracking-[0.3em] text-white/60">Why teams switch</p>
+                  <h2 className="text-3xl font-semibold">
+                    Free and paid event workflows without the usual clutter.
+                  </h2>
+                  <p className="text-sm leading-6 text-white/70">
+                    Build standout pages, manage edits quickly, and let attendees reserve seats in the flow that fits each event.
+                  </p>
+                </div>
+                <div className="space-y-3 rounded-3xl bg-white/8 p-5 backdrop-blur">
+                  {features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-3">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-300" />
+                      <span className="text-sm text-white/85">{feature}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Events Section */}
-      <section id="events" className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
-        <div className="mb-8 sm:mb-12">
-          <h2 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground mb-2">Featured Events</h2>
-          <p className="text-xs xs:text-sm text-muted-foreground">
-            {events.length} {events.length === 1 ? 'event' : 'events'} available
-          </p>
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <div className="grid gap-5 md:grid-cols-3">
+          <Card className="border-border/70 bg-background/85 shadow-sm">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Flexible monetization</p>
+              <h3 className="mt-2 text-xl font-semibold text-foreground">Paid tickets or free RSVP</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Choose what each event needs instead of forcing every experience into the same checkout flow.
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="border-border/70 bg-background/85 shadow-sm">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Operational clarity</p>
+              <h3 className="mt-2 text-xl font-semibold text-foreground">CRUD tools built for admins</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Edit event details, remove outdated listings, and keep your catalog clean as plans change.
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="border-border/70 bg-background/85 shadow-sm">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Better first impressions</p>
+              <h3 className="mt-2 text-xl font-semibold text-foreground">A homepage that feels ready to sell</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Strong hero sections, premium cards, and clearer calls to action help attendees move faster.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section id="events" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-20">
+        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Badge variant="outline" className="mb-3 border-primary/20 bg-primary/5 text-primary">
+              Live catalog
+            </Badge>
+            <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Events people can register for right now</h2>
+            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+              From RSVP-only meetups to premium ticketed experiences, your audience gets a clean path into each event.
+            </p>
+          </div>
+          {featuredEvent && (
+            <div className="rounded-2xl border border-border/70 bg-background/85 px-4 py-3 text-sm shadow-sm">
+              <p className="text-muted-foreground">Featured next up</p>
+              <p className="font-medium text-foreground">{featuredEvent.name}</p>
+            </div>
+          )}
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {[...Array(6)].map((_, i) => (
-              <Card key={i} className="bg-card/50 border-border animate-pulse">
-                <CardHeader>
-                  <div className="h-6 bg-muted rounded w-3/4 mb-2"></div>
-                  <div className="h-4 bg-muted rounded w-1/2"></div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="h-4 bg-muted rounded"></div>
-                    <div className="h-4 bg-muted rounded w-4/5"></div>
-                  </div>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Card key={index} className="overflow-hidden border-border/70 bg-background/70 animate-pulse">
+                <div className="h-52 bg-muted" />
+                <CardContent className="space-y-4 pt-6">
+                  <div className="h-6 w-2/3 rounded bg-muted" />
+                  <div className="h-4 w-full rounded bg-muted" />
+                  <div className="h-4 w-5/6 rounded bg-muted" />
                 </CardContent>
               </Card>
             ))}
           </div>
         ) : events.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {events.map((event) => (
-                <Card key={event.id} className="bg-card border-border hover:border-primary hover:shadow-lg transition-all duration-300 h-full">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <CardTitle className="text-xl text-foreground line-clamp-2">
-                          {event.name}
-                        </CardTitle>
-                        <CardDescription className="text-muted-foreground flex items-center gap-1 mt-1">
-                          <MapPin className="h-4 w-4" />
-                          {event.location}
-                        </CardDescription>
-                      </div>
+              <Card key={event.id} className="group overflow-hidden rounded-[28px] border-border/70 bg-background/90 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+                <div className="relative h-56 overflow-hidden bg-muted">
+                  {event.flyerUrl ? (
+                    <img src={event.flyerUrl} alt={event.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center bg-[linear-gradient(135deg,rgba(31,176,113,0.2),rgba(15,23,42,0.04))]">
+                      <Ticket className="h-10 w-10 text-primary" />
                     </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {event.description || 'Amazing event with multiple ticket options'}
+                  )}
+                  <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+                    <Badge className={event.pricingMode === 'FREE' ? 'bg-emerald-600 text-white hover:bg-emerald-600' : ''}>
+                      {event.pricingMode === 'FREE' ? 'Free Registration' : 'Paid Ticket'}
+                    </Badge>
+                    {event.ticketTypes.some((ticket) => ticket.isEarlyBirdActive) && (
+                      <Badge variant="outline" className="border-white/40 bg-white/15 text-white">
+                        Early Bird
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                <CardContent className="space-y-5 p-6">
+                  <div className="space-y-3">
+                    <h3 className="text-2xl font-semibold text-foreground line-clamp-2">{event.name}</h3>
+                    <p className="line-clamp-2 text-sm leading-6 text-muted-foreground">
+                      {event.description || 'A polished event experience ready for registrations and attendees.'}
                     </p>
+                  </div>
 
-                    <div className="space-y-3 border-t border-border pt-4">
-                      {event.ticketTypes.map(ticket => {
-                        const hasEarlyBird =
-                          ticket.earlyBirdPrice &&
-                          ticket.earlyBirdDeadline
-
-                        const formattedDeadline = hasEarlyBird
-                          ? new Date(ticket.earlyBirdDeadline!).toLocaleDateString()
-                          : null
-
-                        return (
-                          <div
-                            key={ticket.id}
-                            className="flex items-start justify-between border-t border-border pt-4 first:border-t-0 first:pt-0"
-                          >
-                            {/* Left Side */}
-                            <div className="flex flex-col gap-1">
-                              <div className="flex items-center gap-2 text-foreground font-medium">
-                                <Ticket className="h-4 w-4 text-muted-foreground" />
-                                {ticket.name}
-                              </div>
-
-                              {/* Early Bird Info */}
-                              {hasEarlyBird && ticket.isEarlyBirdActive && (
-                                <span className="text-xs text-primary font-medium">
-                                  Early Bird · Ends {formattedDeadline}
-                                </span>
-                              )}
-
-                              {/* Regular Price (secondary info) */}
-                              {hasEarlyBird && ticket.isEarlyBirdActive && (
-                                <span className="text-xs text-muted-foreground line-through">
-                                  {event.currency} {ticket.regularPrice.toFixed(2)}
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Right Side (Current Price) */}
-                            <div className="text-right">
-                              <p
-                                className={`text-sm font-semibold ${ticket.isEarlyBirdActive ? "text-primary" : "text-foreground"
-                                  }`}
-                              >
-                                {event.currency} {ticket.currentPrice.toFixed(2)}
-                              </p>
-
-                              {!ticket.isEarlyBirdActive && hasEarlyBird && (
-                                <span className="text-xs text-muted-foreground">
-                                  Early Bird ended
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )
-                      })}
-
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Users className="h-4 w-4" />
-                          Capacity
-                        </div>
-                        <span className="text-foreground">
-                          {event.maxAttendees} seats
-                        </span>
-                      </div>
+                  <div className="space-y-3 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-primary" />
+                      <span>{formatDate(event.eventDate)}</span>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4 text-primary" />
+                      <span>{event.location}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-primary" />
+                      <span>{event.maxAttendees} total seats</span>
+                    </div>
+                  </div>
 
-                    <Button asChild className="w-full mt-4" size="sm">
-                      <Link href={`/event/${event.id}`}>
-                        Get Tickets
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
+                  <div className="rounded-2xl bg-muted/40 p-4">
+                    <p className="text-sm text-muted-foreground">Entry</p>
+                    <p className="mt-1 text-xl font-semibold text-foreground">
+                      {event.pricingMode === 'FREE' ? 'Free' : `${event.currency} ${event.startingPrice.toFixed(2)}`}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {event.pricingMode === 'FREE'
+                        ? 'Simple registration with no payment step.'
+                        : `${event.ticketTypes.length} ticket option${event.ticketTypes.length === 1 ? '' : 's'} available.`}
+                    </p>
+                  </div>
+
+                  <Button asChild className="h-11 w-full">
+                    <Link href={`/event/${event.id}`}>
+                      {event.pricingMode === 'FREE' ? 'Register for Free' : 'View Event'}
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
             ))}
           </div>
         ) : (
-          <Card className="bg-card border-border">
-            <CardContent className="flex flex-col items-center justify-center py-16">
-              <Ticket className="h-12 w-12 text-muted-foreground mb-4 opacity-50" />
-              <p className="text-lg font-medium text-foreground mb-2">No events yet</p>
-              <p className="text-muted-foreground mb-6">
-                Be the first to create an amazing event
+          <Card className="border-border/70 bg-background/90 shadow-sm">
+            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="mb-5 rounded-full bg-primary/10 p-4 text-primary">
+                <Ticket className="h-7 w-7" />
+              </div>
+              <h3 className="text-2xl font-semibold text-foreground">No events published yet</h3>
+              <p className="mt-2 max-w-md text-muted-foreground">
+                Start by creating your first event and give your homepage something worth clicking into.
               </p>
-              <Button asChild>
+              <Button asChild className="mt-6">
                 <Link href="/create-event">Create Event</Link>
               </Button>
             </CardContent>
@@ -230,25 +310,39 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* CTA Section */}
-      <section className="border-t border-border bg-card/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
-          <div className="bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 rounded-lg sm:rounded-xl p-6 sm:p-8 md:p-12">
-            <div className="text-center space-y-3 sm:space-y-4">
-              <Badge variant="outline" className="text-xs sm:text-sm">Host Your Event</Badge>
-              <h2 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground">
-                Ready to Host an Event?
-              </h2>
-              <p className="text-sm xs:text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
-                Create your event, set up multiple ticket types with pricing tiers, upload event flyers, and start selling tickets in minutes. Manage everything from one powerful dashboard.
-              </p>
-              <Button asChild size="sm" className="mt-4 sm:mt-6 w-full sm:w-fit block sm:inline-block">
-                <Link href="/create-event">Create Event Now</Link>
-              </Button>
-            </div>
+      <section className="border-y border-border/70 bg-slate-950 text-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <Badge className="bg-white/10 text-white hover:bg-white/10">Ready to upgrade your front door?</Badge>
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Give every event a cleaner sales journey and your admins better control.
+            </h2>
+            <p className="mt-3 text-white/70">
+              Create a premium event listing, decide whether it is free or paid, and manage edits from a proper organizer dashboard.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg" className="bg-white text-slate-950 hover:bg-white/90">
+              <Link href="/create-event">Start Creating</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Link href="/admin">Open Admin</Link>
+            </Button>
           </div>
         </div>
       </section>
+
+      <footer className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:px-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-medium text-foreground">ScanTix</p>
+          <p>Modern event ticketing and registration management for fast-moving teams.</p>
+        </div>
+        <div className="flex gap-5">
+          <Link href="/" className="hover:text-foreground">Home</Link>
+          <Link href="/create-event" className="hover:text-foreground">Create</Link>
+          <Link href="/admin" className="hover:text-foreground">Admin</Link>
+        </div>
+      </footer>
     </div>
   )
 }

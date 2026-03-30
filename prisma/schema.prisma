@@ -32,6 +32,7 @@ model Event {
   flyerUrl        String?   @db.LongText   // URL to uploaded event flyer/image
   location        String
   eventDate       DateTime  // Main event date
+  pricingMode     String    @default("PAID")
 
   // Payment info
   bankName        String?

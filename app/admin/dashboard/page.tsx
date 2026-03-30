@@ -41,6 +41,7 @@ interface Event {
   name: string
   eventDate: Date
   location: string
+  pricingMode?: 'PAID' | 'FREE'
 }
 
 export default function AdminDashboardPage() {
@@ -210,7 +211,7 @@ function AdminDashboardContent() {
             <h1 className="text-2xl xs:text-3xl sm:text-4xl font-bold text-foreground mb-1 sm:mb-2">Admin Dashboard</h1>
             {event ? (
               <p className="text-xs xs:text-sm text-muted-foreground truncate">
-                Managing: <strong>{event.name}</strong> • {new Date(event.eventDate).toLocaleDateString()}
+                Managing: <strong>{event.name}</strong> • {new Date(event.eventDate).toLocaleDateString()} • {event.pricingMode === 'FREE' ? 'Free registration' : 'Paid registration'}
               </p>
             ) : (
               <div className="h-6 w-48 bg-muted animate-pulse rounded"></div>
@@ -329,7 +330,7 @@ function AdminDashboardContent() {
           <CardHeader>
             <CardTitle className="text-lg sm:text-2xl">Registrations</CardTitle>
             <CardDescription className="text-xs sm:text-sm">
-              Manage event registrations and verify payments
+              Review registrations, receipts for paid events, and attendee approval status.
             </CardDescription>
           </CardHeader>
           <CardContent>

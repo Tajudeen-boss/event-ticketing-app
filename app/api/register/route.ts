@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { email, firstName, lastName, phoneNumber, eventId, checkOnly } = body
+    const { email, firstName, lastName, phoneNumber, eventId, checkOnly, ticketType } = body
 
     if (!email || !firstName || !lastName || !phoneNumber || !eventId) {
       return NextResponse.json(
@@ -62,14 +62,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: true,
-          message: 'Validation successful. Proceed to payment.',
+          pricingMode: event.pricingMode,
+          message:
+            event.pricingMode === 'FREE'
+              ? 'Validation successful. You can complete registration now.'
+              : 'Validation successful. Proceed to payment.',
         },
         { status: 200 }
       )
     }
 
-    // Get a default ticket type if not specified
-    const ticketType = body.ticketType || (event.ticketTypes.length > 0 ? event.ticketTypes[0].name : 'Regular')
+    const resolvedTicketType =
+      ticketType ||
+      (event.pricingMode === 'FREE'
+        ? 'General Admission'
+        : event.ticketTypes.length > 0
+          ? event.ticketTypes[0].name
+          : 'Regular')
 
     // Create attendee registration
     const attendee = await db.attendee.create({
@@ -79,7 +88,8 @@ export async function POST(request: NextRequest) {
         lastName,
         phoneNumber,
         eventId,
-        ticketType,
+        ticketType: resolvedTicketType,
+        status: event.pricingMode === 'FREE' ? 'APPROVED' : 'PENDING',
       },
     })
 
@@ -87,7 +97,10 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         attendeeId: attendee.id,
-        message: 'Registration successful. Please upload your payment receipt.',
+        message:
+          event.pricingMode === 'FREE'
+            ? 'Registration successful. Your seat has been reserved.'
+            : 'Registration successful. Please upload your payment receipt.',
       },
       { status: 201 }
     )

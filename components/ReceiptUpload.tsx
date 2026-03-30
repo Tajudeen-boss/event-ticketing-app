@@ -10,10 +10,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 interface ReceiptUploadProps {
   registrationData: any
   eventId: string
+  ticketType?: string
   onSuccess: () => void
 }
 
-export function ReceiptUpload({ registrationData, eventId, onSuccess }: ReceiptUploadProps) {
+export function ReceiptUpload({ registrationData, eventId, ticketType, onSuccess }: ReceiptUploadProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [uploadedFile, setUploadedFile] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -41,6 +42,9 @@ export function ReceiptUpload({ registrationData, eventId, onSuccess }: ReceiptU
       formData.append('file', file)
       formData.append('registrationData', JSON.stringify(registrationData))
       formData.append('eventId', eventId)
+      if (ticketType) {
+        formData.append('ticketType', ticketType)
+      }
 
       const response = await fetch('/api/upload-receipt', {
         method: 'POST',
