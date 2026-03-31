@@ -72,7 +72,7 @@ export async function sendTicketEmail({
               Stay updated with event announcements, schedule changes, and important info by joining our WhatsApp group.
             </p>
             <a 
-              href="https://chat.whatsapp.com/F3MGIRl2hjd1DrqecKUK6L?mode=gi_t" 
+              href="https://chat.whatsapp.com/FkEYwvtSNJ5Hn4jhmwJePS?mode=gi_t" 
               target="_blank"
               style="display: inline-flex; align-items: center; gap: 8px; background: #25d366; color: white; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.3px;"
             >
