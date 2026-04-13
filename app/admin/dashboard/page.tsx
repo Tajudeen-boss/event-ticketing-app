@@ -98,6 +98,7 @@ function AdminDashboardContent() {
   const [isCameraActive, setIsCameraActive] = useState(false)
   const [isCheckingIn, setIsCheckingIn] = useState(false)
   const [manualInput, setManualInput] = useState('')
+  const [ticketCodeInput, setTicketCodeInput] = useState('')
   const [lastResult, setLastResult] = useState<{
     success: boolean
     alreadyCheckedIn: boolean
@@ -246,12 +247,18 @@ function AdminDashboardContent() {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       })
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        videoRef.current.onloadedmetadata = () => {
-          setIsCameraActive(true)
-          animFrameRef.current = requestAnimationFrame(scanFrame)
+      if (!videoRef.current) return
+      const video = videoRef.current
+      video.srcObject = stream
+      // Wait for enough data then explicitly play (required on iOS/Android)
+      video.onloadedmetadata = async () => {
+        try {
+          await video.play()
+        } catch {
+          // play() may throw if already playing — safe to ignore
         }
+        setIsCameraActive(true)
+        animFrameRef.current = requestAnimationFrame(scanFrame)
       }
     } catch (error) {
       console.error('[v0] Camera error:', error)
@@ -336,6 +343,62 @@ function AdminDashboardContent() {
     if (manualInput.trim()) {
       stopCamera()
       processQRCode(manualInput.trim())
+    }
+  }
+
+  const handleTicketCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const code = ticketCodeInput.trim().toUpperCase()
+    if (!code || isCheckingIn) return
+
+    setIsCheckingIn(true)
+    try {
+      const response = await fetch('/api/checkin/by-ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketCode: code, eventId }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        setLastResult({ success: false, alreadyCheckedIn: false, message: data.error || 'Check-in failed' })
+        toast.error(data.error || 'Ticket not found')
+        return
+      }
+
+      const alreadyCheckedIn = data.message === 'Already checked in'
+      setLastResult({
+        success: true,
+        alreadyCheckedIn,
+        message: alreadyCheckedIn ? 'Already checked in' : 'Check-in successful!',
+        attendee: data.attendee,
+      })
+
+      if (!alreadyCheckedIn) {
+        setSessionCheckedIn((p) => p + 1)
+        setStats((prev) => ({ ...prev, checkedIn: prev.checkedIn + 1 }))
+        toast.success(`${data.attendee.name} checked in!`)
+        setRecentCheckIns((prev) => [
+          {
+            name: data.attendee.name,
+            email: data.attendee.email,
+            ticketCode: data.attendee.ticketCode,
+            time: new Date(),
+            alreadyCheckedIn: false,
+          },
+          ...prev.slice(0, 9),
+        ])
+      } else {
+        toast.warning(`${data.attendee?.name} is already checked in`)
+      }
+
+      setTicketCodeInput('')
+    } catch (error) {
+      console.error('[v0] Ticket code check-in error:', error)
+      setLastResult({ success: false, alreadyCheckedIn: false, message: 'An error occurred. Please try again.' })
+      toast.error('An error occurred during check-in')
+    } finally {
+      setIsCheckingIn(false)
     }
   }
 
@@ -661,18 +724,51 @@ function AdminDashboardContent() {
                           </CardContent>
                         </Card>
 
-                        {/* Manual entry */}
+                        {/* Ticket code entry */}
                         <Card>
                           <CardHeader className="pb-3">
-                            <CardTitle className="text-sm sm:text-base">Manual Entry</CardTitle>
+                            <CardTitle className="text-sm sm:text-base">Enter Ticket Code</CardTitle>
                             <CardDescription className="text-xs">
-                              Paste QR code data if camera scanning is not available
+                              Type or paste the ticket code from the attendee's email (e.g. 1F35FBC15977CA2A)
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            <form onSubmit={handleTicketCodeSubmit} className="flex gap-2">
+                              <Input
+                                placeholder="e.g. 1F35FBC15977CA2A"
+                                value={ticketCodeInput}
+                                onChange={(e) => setTicketCodeInput(e.target.value.toUpperCase())}
+                                disabled={isCheckingIn}
+                                className="text-xs sm:text-sm font-mono tracking-widest uppercase"
+                                autoComplete="off"
+                                autoCorrect="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                              />
+                              <Button
+                                type="submit"
+                                disabled={isCheckingIn || !ticketCodeInput.trim()}
+                                className="shrink-0"
+                                size="sm"
+                              >
+                                {isCheckingIn ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Check In'}
+                              </Button>
+                            </form>
+                          </CardContent>
+                        </Card>
+
+                        {/* Raw QR data fallback */}
+                        <Card>
+                          <CardHeader className="pb-3">
+                            <CardTitle className="text-sm sm:text-base">Paste QR Data</CardTitle>
+                            <CardDescription className="text-xs">
+                              Advanced: paste the raw QR code JSON if the above methods don't work
                             </CardDescription>
                           </CardHeader>
                           <CardContent>
                             <form onSubmit={handleManualSubmit} className="flex gap-2">
                               <Input
-                                placeholder="Paste QR code data here…"
+                                placeholder="Paste raw QR code data here…"
                                 value={manualInput}
                                 onChange={(e) => setManualInput(e.target.value)}
                                 disabled={isCheckingIn || isCameraActive}
