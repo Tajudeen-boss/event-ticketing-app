@@ -4,6 +4,14 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant xs (&:is(@media (min-width: 420px) _));
 
+@keyframes scan {
+  0%, 100% { transform: translateY(-80px); }
+  50% { transform: translateY(80px); }
+}
+.animate-scan {
+  animation: scan 2s ease-in-out infinite;
+}
+
 :root {
   --background: oklch(0.99 0 0);
   --foreground: oklch(0.2 0 0);
