@@ -1,174 +1,136 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mysql" 
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
-// Admin/Organizer model - event organizers
 model Admin {
-  id              String    @id @default(cuid())
-  email           String    @unique
-  passwordHash    String
-  name            String
-  events          Event[]
-  
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  events       Event[]
+
   @@index([email])
 }
 
-// Event model - main event entity
 model Event {
-  id              String    @id @default(cuid())
-  name            String
-  description     String?   @db.LongText
-  flyerUrl        String?   @db.LongText   // URL to uploaded event flyer/image
-  location        String
-  eventDate       DateTime  // Main event date
-  pricingMode     String    @default("PAID")
-
-  // Payment info
-  bankName        String?
-  accountNumber   String?
-  accountName     String?
-
-  // Ticket info
-  currency        String    @default("NGN") // USD, NGN, GBP
-  maxAttendees    Int
-
-  // Organizer info
-  organizerId     String
-  admin           Admin     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
-
-  ticketTypes     TicketType[]
-  attendees       Attendee[]
-  orders          Order[]
-
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id            String       @id @default(cuid())
+  name          String
+  description   String?      @db.LongText
+  location      String
+  maxAttendees  Int
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  currency      String?      @default("USD") @db.VarChar(10)
+  eventDate     DateTime
+  flyerUrl      String?      @db.LongText
+  organizerId   String
+  accountName   String?
+  accountNumber String?
+  bankName      String?
+  pricingMode   String       @default("PAID")
+  attendees     Attendee[]
+  admin         Admin        @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  orders        Order[]
+  ticketTypes   TicketType[]
 
   @@index([eventDate])
   @@index([organizerId])
 }
 
-// Ticket type - VIP, VVIP, Regular, OnSite, Remote, Table of 5
 model TicketType {
-  id              String    @id @default(cuid())
-  eventId         String
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  name            String    // "VIP", "VVIP", "Regular", "OnSite", "Remote", "Table of 5"
-  description     String?
-
-  // Pricing
-  earlyBirdPrice  Float?
+  id                String    @id @default(cuid())
+  eventId           String
+  name              String
+  description       String?
+  quantity          Int?
+  quantitySold      Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
   earlyBirdDeadline DateTime?
-  regularPrice    Float
-  regularDeadline DateTime?
-
-  quantity        Int?      // Total available tickets for this type (optional)
-  quantitySold    Int       @default(0)
-
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  earlyBirdPrice    Float?
+  regularDeadline   DateTime?
+  regularPrice      Float
+  event             Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@index([eventId])
 }
 
-// Order/Booking
 model Order {
-  id              String    @id @default(cuid())
-  eventId         String
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  
-  attendeeEmail   String
-  attendeePhone   String
-  ticketTypeId    String    // Which type of ticket
-  quantity        Int
-  totalPrice      Float
-  currency        String
-  
-  orderStatus     String    @default("PENDING") // PENDING, COMPLETED, CANCELLED
-  paymentStatus   String    @default("UNPAID") // UNPAID, PAID, REFUNDED
-  
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  
+  id            String   @id @default(cuid())
+  eventId       String
+  attendeeEmail String
+  attendeePhone String
+  ticketTypeId  String
+  quantity      Int
+  totalPrice    Float
+  currency      String
+  orderStatus   String   @default("PENDING")
+  paymentStatus String   @default("UNPAID")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
   @@index([eventId])
   @@index([attendeeEmail])
 }
 
-// User/Attendee model for event registrations
 model Attendee {
-  id              String    @id @default(cuid())
-  email           String
-  firstName       String
-  lastName        String
-  phoneNumber     String
-  eventId         String
-  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  ticketType      String    // Type of ticket purchased
-  
-  // Payment receipt
-  receiptUrl      String?
-  receiptFileName String?
-  
-  // Registration status (PENDING, APPROVED, REJECTED)
-  status          String    @default("PENDING") // PENDING, APPROVED, REJECTED
-  rejectionReason String?
-  
-  // Verification status
-  isVerified      Boolean   @default(false)
-  verifiedAt      DateTime?
+  id                String    @id @default(cuid())
+  email             String
+  firstName         String
+  lastName          String
+  phoneNumber       String
+  eventId           String
+  receiptUrl        String?
+  receiptFileName   String?
+  isVerified        Boolean   @default(false)
+  verifiedAt        DateTime?
   verificationNotes String?
-  
-  // Ticket status
-  ticketGenerated Boolean   @default(false)
-  ticketSentAt    DateTime?
-  ticketCode      String?   @unique
-  qrCode          String?   @db.LongText
+  ticketGenerated   Boolean   @default(false)
+  ticketSentAt      DateTime?
+  ticketCode        String?   @unique
+  qrCode            String?   @db.LongText
+  checkedIn         Boolean   @default(false)
+  checkedInAt       DateTime?
+  checkedInBy       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  ticketType        String
+  status            String    @default("PENDING")
+  rejectionReason   String?
+  event             Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
-  // Check-in status
-  checkedIn       Boolean   @default(false)
-  checkedInAt     DateTime?
-  checkedInBy     String?
-  
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  
+  @@unique([eventId, email])
   @@index([eventId])
   @@index([email])
-  @@unique([eventId, email])
 }
 
-// Admin session for check-in
 model AdminSession {
-  id              String    @id @default(cuid())
-  sessionToken    String    @unique
-  adminEmail      String 
-  eventId         String
-  expiresAt       DateTime
-  createdAt       DateTime  @default(now())
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  eventId      String
+  adminEmail   String
 }
 
-// Audit log for tracking admin actions
 model AuditLog {
-  id              String    @id @default(cuid())
-  action          String    // "VERIFY", "TICKET_GENERATED", "CHECK_IN", "REJECT", "EVENT_CREATED", "EVENT_UPDATED"
-  attendeeId      String?
-  attendeeEmail   String?
-  eventId         String
-  adminEmail      String
-  details         String?
-  createdAt       DateTime  @default(now())
-  
+  id            String   @id @default(cuid())
+  action        String
+  attendeeId    String?
+  attendeeEmail String?
+  eventId       String
+  details       String?
+  createdAt     DateTime @default(now())
+  adminEmail    String
+
   @@index([attendeeId])
   @@index([eventId])
   @@index([adminEmail])
