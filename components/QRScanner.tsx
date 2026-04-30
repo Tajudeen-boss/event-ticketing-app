@@ -42,12 +42,26 @@ export function QRScanner() {
   // Start camera
   const startScanning = async () => {
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast.error('Camera access is not supported in this browser.')
+        return
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       })
       if (videoRef.current) {
-        videoRef.current.srcObject = stream
+        const video = videoRef.current
+        video.srcObject = stream
         setIsScanning(true)
+
+        video.onloadedmetadata = async () => {
+          try {
+            await video.play()
+          } catch (error) {
+            console.error('Video play error:', error)
+          }
+        }
       }
     } catch (error) {
       console.error('Camera error:', error)
@@ -138,8 +152,7 @@ export function QRScanner() {
           {/* Scanner Section */}
           <div className="lg:col-span-2 space-y-6">
             {/* Camera Feed */}
-            {isScanning ? (
-              <Card>
+            <Card className={isScanning ? '' : 'hidden'}>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Camera className="h-5 w-5" />
@@ -152,6 +165,7 @@ export function QRScanner() {
                       ref={videoRef}
                       autoPlay
                       playsInline
+                      muted
                       className="w-full h-full object-cover"
                     />
                     <canvas ref={canvasRef} className="hidden" />
@@ -167,7 +181,8 @@ export function QRScanner() {
                   </Button>
                 </CardContent>
               </Card>
-            ) : (
+
+            {!isScanning && (
               <Card>
                 <CardHeader>
                   <CardTitle>Start Scanning</CardTitle>

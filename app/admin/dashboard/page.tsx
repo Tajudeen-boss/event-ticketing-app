@@ -244,6 +244,11 @@ function AdminDashboardContent() {
 
   const startCamera = async () => {
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast.error('Camera access is not supported in this browser.')
+        return
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       })
@@ -681,46 +686,46 @@ function AdminDashboardContent() {
                             </CardDescription>
                           </CardHeader>
                           <CardContent>
-                            {!isCameraActive ? (
+                            {!isCameraActive && (
                               <Button onClick={startCamera} size="lg" className="w-full" disabled={isCheckingIn}>
                                 <Camera className="h-4 w-4 mr-2" />
                                 Start Camera
                               </Button>
-                            ) : (
-                              <div className="space-y-3">
-                                <div className="relative bg-black rounded-lg overflow-hidden aspect-square max-h-72 sm:max-h-80">
-                                  <video
-                                    ref={videoRef}
-                                    autoPlay
-                                    playsInline
-                                    muted
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <canvas ref={canvasRef} className="hidden" />
-                                  {/* Scan overlay */}
-                                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                    <div className="w-44 h-44 sm:w-52 sm:h-52 relative">
-                                      <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-green-400 rounded-tl-sm" />
-                                      <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-green-400 rounded-tr-sm" />
-                                      <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-green-400 rounded-bl-sm" />
-                                      <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-green-400 rounded-br-sm" />
-                                      {/* Scanning line */}
-                                      <div className="absolute left-1 right-1 h-0.5 bg-green-400/70 animate-scan top-1/2" />
+                            )}
+
+                            <div className={isCameraActive ? 'space-y-3' : 'hidden'}>
+                              <div className="relative bg-black rounded-lg overflow-hidden aspect-square max-h-72 sm:max-h-80">
+                                <video
+                                  ref={videoRef}
+                                  autoPlay
+                                  playsInline
+                                  muted
+                                  className="w-full h-full object-cover"
+                                />
+                                <canvas ref={canvasRef} className="hidden" />
+                                {/* Scan overlay */}
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                  <div className="w-44 h-44 sm:w-52 sm:h-52 relative">
+                                    <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-green-400 rounded-tl-sm" />
+                                    <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-green-400 rounded-tr-sm" />
+                                    <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-green-400 rounded-bl-sm" />
+                                    <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-green-400 rounded-br-sm" />
+                                    {/* Scanning line */}
+                                    <div className="absolute left-1 right-1 h-0.5 bg-green-400/70 animate-scan top-1/2" />
+                                  </div>
+                                </div>
+                                {isCheckingIn && (
+                                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                    <div className="bg-white rounded-full p-3">
+                                      <Loader2 className="h-6 w-6 text-blue-600 animate-spin" />
                                     </div>
                                   </div>
-                                  {isCheckingIn && (
-                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                                      <div className="bg-white rounded-full p-3">
-                                        <Loader2 className="h-6 w-6 text-blue-600 animate-spin" />
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                                <Button onClick={stopCamera} variant="destructive" className="w-full" size="sm">
-                                  Stop Camera
-                                </Button>
+                                )}
                               </div>
-                            )}
+                              <Button onClick={stopCamera} variant="destructive" className="w-full" size="sm">
+                                Stop Camera
+                              </Button>
+                            </div>
                           </CardContent>
                         </Card>
 

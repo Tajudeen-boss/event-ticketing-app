@@ -40,6 +40,7 @@ export default function CheckinPage() {
   }, [router])
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const animationFrameRef = useRef<number | null>(null)
 
   const [isLoading, setIsLoading] = useState(true)
   const [isCameraActive, setIsCameraActive] = useState(false)
@@ -71,13 +72,27 @@ export default function CheckinPage() {
 
   const startCamera = async () => {
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast.error('Camera access is not supported in this browser.')
+        return
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       })
       if (videoRef.current) {
-        videoRef.current.srcObject = stream
+        const video = videoRef.current
+        video.srcObject = stream
         setIsCameraActive(true)
-        scanQRCode()
+
+        video.onloadedmetadata = async () => {
+          try {
+            await video.play()
+          } catch (error) {
+            console.error('[v0] Video play error:', error)
+          }
+          scanQRCode()
+        }
       }
     } catch (error) {
       console.error('[v0] Camera error:', error)
@@ -86,11 +101,18 @@ export default function CheckinPage() {
   }
 
   const stopCamera = () => {
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current)
+      animationFrameRef.current = null
+    }
+
     if (videoRef.current?.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream
       stream.getTracks().forEach((track) => track.stop())
-      setIsCameraActive(false)
+      videoRef.current.srcObject = null
     }
+
+    setIsCameraActive(false)
   }
 
   const scanQRCode = () => {
@@ -110,8 +132,8 @@ export default function CheckinPage() {
 
     if (code) {
       handleQRCodeDetected(code.data)
-    } else if (isCameraActive) {
-      requestAnimationFrame(scanQRCode)
+    } else if (video.srcObject) {
+      animationFrameRef.current = requestAnimationFrame(scanQRCode)
     }
   }
 
@@ -238,7 +260,7 @@ export default function CheckinPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {!isCameraActive ? (
+              {!isCameraActive && (
                 <Button
                   onClick={startCamera}
                   size="lg"
@@ -248,32 +270,33 @@ export default function CheckinPage() {
                   <Camera className="h-4 w-4 mr-2" />
                   Start Camera
                 </Button>
-              ) : (
-                <div className="space-y-4">
-                  <div className="relative bg-black rounded-lg overflow-hidden aspect-square">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      className="w-full h-full object-cover"
-                    />
-                    <canvas ref={canvasRef} className="hidden" />
-                    <div className="absolute inset-0 border-2 border-green-500 m-auto w-48 h-48 rounded-lg pointer-events-none">
-                      <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-green-500"></div>
-                      <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-green-500"></div>
-                      <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-green-500"></div>
-                      <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-green-500"></div>
-                    </div>
-                  </div>
-                  <Button
-                    onClick={stopCamera}
-                    variant="destructive"
-                    className="w-full"
-                  >
-                    Stop Camera
-                  </Button>
-                </div>
               )}
+
+              <div className={isCameraActive ? 'space-y-4' : 'hidden'}>
+                <div className="relative bg-black rounded-lg overflow-hidden aspect-square">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                  <canvas ref={canvasRef} className="hidden" />
+                  <div className="absolute inset-0 border-2 border-green-500 m-auto w-48 h-48 rounded-lg pointer-events-none">
+                    <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-green-500"></div>
+                    <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-green-500"></div>
+                    <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-green-500"></div>
+                    <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-green-500"></div>
+                  </div>
+                </div>
+                <Button
+                  onClick={stopCamera}
+                  variant="destructive"
+                  className="w-full"
+                >
+                  Stop Camera
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
